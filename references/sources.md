@@ -150,3 +150,5 @@ Graphify 0.9.114, git 2.43.0, 2026-12-07 (test, scratch repository with `core.ho
 `bm project remove --help` (Basic Memory 1.0.0), read 2026-12-07: "Removing a cloud project always deletes its files from cloud storage. They can be recovered only from a cloud snapshot (`bm cloud snapshot list`)." This is the source of the cloud caveat in F3.
 
 Claude Code 2.1.337, 2026-12-06 (test, headless `claude -p` in a fresh git folder with no `$OBSIDIAN_VAULT_PATH/Projects/<project>/` folder, Agent tool blocked): the session wrote the settled decision to auto memory, a file in `~/.claude/projects/<encoded path>/memory/`, and created nothing in the vault. This is the source of the auto memory sentence in F2 (decisions in auto memory only when the project has no vault folder). It does not test the other half: with a vault folder, the decision goes to `brain-writer`.
+
+XERJ release v1.0.0-rc.104, 2026-12-07 (read from the GitHub releases API): the release has `xerj-1.0.0-rc.104-x86_64-unknown-linux-musl.tar.gz` and `xerj-1.0.0-rc.104-aarch64-unknown-linux-musl.tar.gz`, each with a `.sha256` file of the same name. This is the source of the asset names in C2.
