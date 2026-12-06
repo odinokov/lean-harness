@@ -47,7 +47,7 @@ Each subagent is a file `~/.claude/agents/<name>.md`, so that all projects have 
 - Set `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `env` in `~/.claude/settings.json`. Then a subagent without a `model` field does not get Opus.
 - This variable does not change the built-in Explore and Plan agents. They use the model of the main session, which is Opus. For a search, use `scout`.
 - Keep the `description` of each subagent to one line. Use `maxTurns` to set a limit on a subagent with a bounded job: the templates set it for `scout`, `brain-writer` and `web-researcher`, not for `implementer` and `reviewer`.
-- Some Claude Code builds (2.1.330 here) have no Grep and Glob tools. A subagent that searches must have Bash. It uses grep and find.
+- Some Claude Code builds (seen in Claude Code 2.1.330, no test in sources.md) have no Grep and Glob tools. A subagent that searches must have Bash. It uses grep and find.
 
 The ponytail skill of `implementer`:
 
