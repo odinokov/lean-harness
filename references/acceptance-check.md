@@ -51,7 +51,7 @@ In these items "the project CLAUDE.md" means the project instruction file of SET
 
 - [ ] `md_budget.py`
 - [ ] `xs --prefix` prints the prefix
-- [ ] the quiet commands in the project CLAUDE.md (B1)
+- [ ] the quiet commands in the project CLAUDE.md, each keeps the exit code (B1)
 - [ ] (git) `bd ready` and `.beads/`
 - [ ] (git) `graphify hook status`
 - [ ] `GRAPH_REPORT.md`
@@ -68,5 +68,5 @@ Part 2, "After restart":
 
 No list in SETUP.md:
 
-- [ ] The project CLAUDE.md has the commands and the invariants, and the procedures are in skills or docs
+- [ ] The project instruction file has the commands and the invariants, and the procedures are in skills or docs
 - [ ] `graphify-out/` is in `.gitignore`
