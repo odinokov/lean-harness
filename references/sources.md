@@ -136,3 +136,5 @@ XERJ 1.0.0-rc.105, 2026-12-06 (fixtures and `~/.cache/xerj-autoindex.log`): a fi
 Git 2.43 fixture, 2026-12-06 (`HOME` and the global config empty): in a copy of the `.gitignore` of this guide, `git check-ignore -v .agent-out/x HANDOFF.md .beads/x` matches all three paths from `.gitignore`, and in an empty repository it matches none. This is the source of the Phase 1 check of the global ignore.
 
 Python 3.12.3 and 3.10.16 (2026-12-06, test): `datetime.date.fromisoformat` accepts `20261206` and `2026-W49-7` in 3.12.3 and rejects them in 3.10.16. The Python documentation (https://docs.python.org/3/library/datetime.html#datetime.date.fromisoformat, read 2026-12-06) says that the change came in 3.11 (3.11 itself was not run). `harness_metrics.py` therefore compares `isoformat()` with the input.
+
+Basic Memory 1.0.0 (`bm --version`), 2026-12-06 (test, scratch `HOME`): `config.json` stores the project name in lower case, with `_` as `-`; a second `bm project add` with a name that folds to the same name prints "already exists with different path" and exits with 1; `bm tool search --project` accepts every spelling.

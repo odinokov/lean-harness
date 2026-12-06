@@ -91,7 +91,7 @@ claude mcp add basic-memory -s user -e BASIC_MEMORY_NO_PROMOS=1 -- basic-memory 
 - The first run creates `~/.basic-memory/` (configuration, index database, model) and an empty `~/basic-memory/` (default project `main`).
 - `bm project list` creates the database `~/.basic-memory/memory.db`. Let it finish before `claude mcp add`: two first runs at the same time break the new database (`table _alembic_tmp_relation already exists`). Fix: stop all Basic Memory processes, delete the empty `~/.basic-memory/memory.db*` and run `bm project list` again.
 - Make one Basic Memory project for each `Projects/<project>/` folder. Do not add the root of the vault, because Basic Memory can write into notes.
-- Write the project name in lower case. Version 1.0.0 stores the name in lower case in `config.json`.
+- Write the project name in lower case. A `_` becomes `-` too. A second `bm project add` with a name that folds to the same name exits with 1. Version 1.0.0 stores the name in lower case in `config.json`.
 - `bm project add` makes the first index: 37 seconds and about 750 MB of memory for 34 notes.
 - Make projects only with `bm project add` in the shell (Part 2). The tool `bm_project` is denied.
 - To remove a project, run `bm project remove "<project>-brain"`. Do not use `--delete-notes`: the notes stay in the vault.
