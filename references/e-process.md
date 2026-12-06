@@ -45,7 +45,7 @@ bd setup claude --stealth   # hooks and settings for Claude Code
 - "Local" means: the `--stealth` mode, the embedded Dolt database in `.beads/embeddeddolt/`, and no `bd dolt push` or `bd dolt pull`.
 - The embedded mode permits one writer. Only the orchestrator changes Beads. Subagents give their status in their last message.
 - Work cycle: `bd ready`, `bd show <id>`, `bd update <id> --claim`, `bd close <id>`. To make a task: `bd create "Title" -p 0`. To add a dependency: `bd dep add <blocked> <blocker>` (an epic depends on its children).
-- Each bd command sends usage metrics that bd calls anonymous: the command name, the bd version and the OS platform, with a machine-derived ID, to `https://gastownhall-eventsapi.com/mp/collect`. `bd --version` sends them too. `bd metrics` shows "Anonymous usage metrics: ON" by default. Rule 7 applies: before the first bd command, get the approval of the user to run it, and ask whether to turn the metrics off. If the user agrees, run `bd metrics off`. Write the decision in the setup log.
+- Each bd command sends usage metrics that bd calls anonymous: the command name, the bd version and the OS platform, with a machine-derived ID, to `https://gastownhall-eventsapi.com/mp/collect`. `bd --version` sends them too. `bd metrics` shows "Anonymous usage metrics: ON" by default. Rule 6 applies: before the first bd command, get the approval of the user to run it, and ask whether to turn the metrics off. If the user agrees, run `bd metrics off`. Write the decision in the setup log.
 - `bd init --stealth` writes only `.git/info/exclude`, `beads.role` in `.git/config`, and `.beads/`. It writes no `AGENTS.md`, no hooks and no Claude Code setup (bd 1.3.4). On an existing `.beads/` it refuses (exit 1, "already initialized") and changes no file: in a re-onboarding session, check `bd ready` instead.
 - `bd setup claude --stealth` (bd 1.3.4) writes the SessionStart hook `bd prime --stealth --hook-json` to `.claude/settings.json` of the project. It also makes CLAUDE.md, or appends to it, a block of 54 lines (with the markers) between `<!-- BEGIN BEADS INTEGRATION ... -->` and `<!-- END BEADS INTEGRATION -->`. The block says "Use `bd remember` for persistent knowledge", which this section forbids. Plain `bd setup claude` writes the same files with the hook `bd prime --hook-json`.
 - Remove the Beads block from the project CLAUDE.md. If Beads made the file, delete it. `~/.claude/CLAUDE.md` has the line about Beads.
@@ -71,7 +71,7 @@ Use the first row that applies:
 | The task is not complete, and you or the user stop work | `/handoff`, then `/clear` |
 | The user tells you to continue a session of an earlier day | a new session that starts from `HANDOFF.md` or from the task in Beads |
 
-`/handoff` is a skill, and you start it. `/clear` and `/compact` are built-in commands, and the user runs them (rule 5). You cannot read the size of the context yourself. Ask the user for the `/context` value when a session becomes long.
+`/handoff` is a skill, and you start it. `/clear` and `/compact` are built-in commands, and the user runs them (rule 4). You cannot read the size of the context yourself. Ask the user for the `/context` value when a session becomes long.
 
 Install the [handoff](https://github.com/odinokov/handoff) skill at user scope:
 
@@ -95,7 +95,7 @@ claude plugin marketplace add severity1/severity1-marketplace
 claude plugin install prompt-improver@severity1-marketplace --scope user
 ```
 
-These are the shell forms of the `/plugin` commands (rule 5). After the installation, ask the user to start Claude Code again.
+These are the shell forms of the `/plugin` commands (rule 4). After the installation, ask the user to start Claude Code again.
 
 - Requirements: Claude Code 2.0.22 or later, and `python3`. The license is MIT.
 - The plugin has hooks for three events: UserPromptSubmit, PreToolUse (for EnterPlanMode and Bash) and SubagentStart. Each hook only adds text to the context. The README calls this text a nudge. A nudge does not stop or change a tool call.
@@ -115,7 +115,7 @@ The nudges give general advice about the method of work. CLAUDE.md and the syste
 | Nudge | What it adds | Rule in this harness |
 | --- | --- | --- |
 | `improve` | questions for a prompt that is not clear | Use it. Do not use Explore (D2). Give code search to `scout` and web search to `web-researcher`. |
-| `ask-user-question`, `output-readability`, `background-exec` | a question when the user must decide; the conclusion first; long commands in the background | Use them. `ask-user-question` agrees with rule 7. |
+| `ask-user-question`, `output-readability`, `background-exec` | a question when the user must decide; the conclusion first; long commands in the background | Use them. `ask-user-question` agrees with rule 6. |
 | `approach-assessment` | a selection of the method: a subagent or direct work | The rules for the orchestrator in section D1 stay. You do not change project code yourself. |
 | `workflow` | a plan first, and a model for each stage | Section E1 gives the plan procedure. Do not set the `model` parameter in a subagent call (section D2). |
 | `plan-mode` and `plan` | plan mode, and a short plan without the decision history | Use them in a plan session. The plan file in `docs/plans/` keeps the decisions (section E1, step 4). In a task session, the task from Beads has a plan: do not make a second plan. |
@@ -123,4 +123,4 @@ The nudges give general advice about the method of work. CLAUDE.md and the syste
 
 - Put one item in the "Harness protocol" section of `~/.claude/CLAUDE.md`, as the template `assets/claude-md.user.md` shows. It gives the priority and the search rule.
 - The README gives no setting that disables one nudge. Do not change the files of the installed plugin, because an update replaces them.
-- If a nudge has an effect that this section does not permit, write it in the setup log. Then the user decides: keep the tool or remove it (rule 11).
+- If a nudge has an effect that this section does not permit, write it in the setup log. Then the user decides: keep the tool or remove it (rule 10).

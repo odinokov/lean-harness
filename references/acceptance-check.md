@@ -1,6 +1,6 @@
 # Check
 
-If the user refused a tool, or if you removed it (rule 11), write "not applicable: <status>" for the item. Such an item is complete. If the log says that the user refused the project instruction file, write the same for these Part 2 items: `xs --prefix`, the quiet commands, the prefix in the project CLAUDE.md, the scout hook, and the project instruction file.
+If the user refused a tool, or if you removed it (rule 10), write "not applicable: <status>" for the item. Such an item is complete. If the log says that the user refused the project instruction file, write the same for these Part 2 items: `xs --prefix`, the quiet commands, the prefix in the project CLAUDE.md, the scout hook, and the project instruction file.
 
 Each group of items starts with the name of a list in SETUP.md. That list has the test of each item in the group. Do the test again. An item under "No list in SETUP.md" is its own test.
 
@@ -39,7 +39,7 @@ No list in SETUP.md:
 
 - [ ] `~/.claude/settings.json` has no top-level `bashOutputMaxChars` and no `BASH_MAX_OUTPUT_LENGTH` in `env` that the user did not keep on purpose (the setup log has the decision, B2)
 - [ ] `~/.claude/CLAUDE.md` has a maximum of 40 lines and no `@import`, and `~/.claude/rules/` has no rules without `paths`
-- [ ] Each line in `~/.claude/CLAUDE.md` and in the subagents names only installed tools, with the exception of rule 13
+- [ ] Each line in `~/.claude/CLAUDE.md` and in the subagents names only installed tools, with the exception of rule 12
 - [ ] The ponytail skill: `sha256sum ~/.claude/skills/ponytail/SKILL.md` gives the pinned hash of D2, the file has no `disable-model-invocation`, `~/.claude/agents/implementer.md` has `skills` with `ponytail`, and `~/.claude/CLAUDE.md` has the ponytail line
 - [ ] (log) The user has the report: for each tool, its status and the open questions
 

@@ -220,8 +220,8 @@ Record the decision: we keep Python 3.10.
 ## What to expect
 
 - **You run the built-in commands.** Claude cannot type `/context`, `/memory`, `/mcp`, `/model`, `/advisor`, `/plugin`, `/hooks`, `/usage`, `/clear` or `/compact`. It can start skills such as `/handoff` and `/graphify`. It asks you to run them and to paste the result.
-- **You approve each phase.** Claude shows the tools, the exact commands and the files that change, then waits. Some actions need their own approval: rule 7 of `SETUP.md` lists them.
-- **Claude copies files before it changes them, or records how to undo the change.** Backups go to `~/.claude/lean-harness/backup/` (keep it private: it can hold keys). The XERJ index, the memory project, the vault notes and the Basic Memory database have no copy. The full list is in rules 9 and 10 of `SETUP.md`.
+- **You approve each phase.** Claude shows the tools, the exact commands and the files that change, then waits. Some actions need their own approval: rule 6 of `SETUP.md` lists them.
+- **Claude copies files before it changes them, or records how to undo the change.** Backups go to `~/.claude/lean-harness/backup/` (keep it private: it can hold keys). The XERJ index, the memory project, the vault notes and the Basic Memory database have no copy. The full list is in rules 8 and 9 of `SETUP.md`.
 - **Some tools send data out.** Beads sends usage metrics (command names and a machine ID) until you turn them off (`bd metrics off`). You enter each key in your own terminal.
 - **Basic Memory adds an MCP server to every session.** In an isolated probe of Basic Memory 1.0.0 (2026-11-23) the server instructions were 1,905 characters (about 480 tokens) and `tools/list` was 32,801 characters (about 8,200 tokens if all schemas load); these are estimates at 4 characters per token, and Claude Code can defer the schemas. Claude asks you to run `/context` and records the real number. Restart Claude Code after phase 3 so that the server connects.
 - **It changes how Claude works in every project.** `~/.claude/CLAUDE.md` makes the main session an orchestrator that hands search, tests and code changes to subagents.

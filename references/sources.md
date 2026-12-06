@@ -79,7 +79,7 @@ Claude Code documentation, read on 2026-11-24: the page [Memory](https://code.cl
 
 Basic Memory 1.0.0, the installed package, read on 2026-11-24: python-frontmatter 1.3.0 and PyYAML 6.0.4; the header loader is a subclass of `yaml.SafeLoader` that also rejects aliases and merge keys. The note check of section F3 was tested on 2026-11-24 (uv 0.11.8, PyYAML 6.0.2, Python 3.10.16) with scratch notes for each case that its sentence names. A reviewer compared the command with the header parser of Basic Memory 1.0.0 on 28 notes: they agreed on all 28. `bm project remove --help` (1.0.0), read on 2026-11-24: removing a local project stops tracking it, and its files stay on disk unless `--delete-notes` is passed.
 
-Tests run on 2026-11-25 (uv 0.11.8), for rule 6 of SETUP.md:
+Tests run on 2026-11-25 (uv 0.11.8), for rule 5 of SETUP.md:
 
 - `uv run python -c 'print(1)'` in an empty folder writes no file. In a folder with a `pyproject.toml`, the same command writes `.venv` and `uv.lock`. So uv without `--no-project` writes these files only in a project.
 

@@ -34,7 +34,7 @@ graphifyy needs Python 3.11.5 or later. The CLI install alone does not change `~
 - The rebuild keeps the nodes with `_origin: "semantic"`, which the LLM skill made (tested). It does not refresh them. Only these nodes are shown to survive: a test rebuild dropped an injected node with `external: True` (the placeholders for unresolved imports). After a change of docs, ask the user to run the `/graphify .` skill again in a separate session.
 - Do not use `graphify check-update` as a signal: it printed nothing in tests (0.9.114).
 - `graphify claude install` (0.9.114, tested) writes a `## graphify` section of 10 lines to `CLAUDE.md`, a PreToolUse hook and a SessionStart hook to `.claude/settings.json`, in the project only. Install it only if the user wants it.
-- `graphify install` without `--project` adds a skill entry to `~/.claude/CLAUDE.md` (0.9.114, read from `install.py`). `graphify claude install` does not. The guide uses `graphify install --project`, which does not write it. If the user ran `graphify install` without `--project`, compare `~/.claude/CLAUDE.md` with its copy (rule 10) and remove unnecessary text.
+- `graphify install` without `--project` adds a skill entry to `~/.claude/CLAUDE.md` (0.9.114, read from `install.py`). `graphify claude install` does not. The guide uses `graphify install --project`, which does not write it. If the user ran `graphify install` without `--project`, compare `~/.claude/CLAUDE.md` with its copy (rule 9) and remove unnecessary text.
 
 ## C2. XERJ: passage search (item 18)
 

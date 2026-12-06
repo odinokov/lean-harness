@@ -39,7 +39,7 @@ Keep this file short. Write results and decisions, not tool output.
 | 3 | Basic Memory | | open | |
 | 4 | check and report | n/a | open | |
 
-Status values: open, waiting for the user, done, refused by the user, removed (rule 11).
+Status values: open, waiting for the user, done, refused by the user, removed (rule 10).
 
 ## After restart
 

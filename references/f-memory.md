@@ -25,7 +25,7 @@ claude plugin marketplace add eugeniughelbur/obsidian-second-brain
 claude plugin install obsidian-second-brain@obsidian-second-brain --scope user
 ```
 
-These are the shell forms of the `/plugin` commands (rule 5).
+These are the shell forms of the `/plugin` commands (rule 4).
 
 - Use one vault for all projects. Get its path from the user, for example `~/vaults/brain`. Keep the vault out of the code repository.
 - `OBSIDIAN_VAULT_PATH` is a user-scope setting. After approval, set it in `env` in `~/.claude/settings.json`.
