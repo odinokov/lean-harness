@@ -189,7 +189,7 @@ The main session is an orchestrator:
 | Web | web-researcher (WebSearch and WebFetch) |
 | PDF and Office files | doc-converter |
 | Code changes | implementer in a git worktree, then reviewer and test-runner; Claude merges the worktree branch into your branch only on your instruction, and never pushes without one |
-| README | implementer (audit, your approval, then apply) |
+| README | implementer (the task asks for the list of changes before the edit) |
 | Past decisions | scout (Basic Memory search) |
 | Decisions and facts | brain-writer, into the vault folder of the project |
 

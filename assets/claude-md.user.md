@@ -25,7 +25,7 @@
 - Past decisions and contracts -> scout (name `<project>`, the memory name of the project instruction file, in the message): Basic Memory search (`bm_search`); grep of `$OBSIDIAN_VAULT_PATH/Projects/<project>/` only if the tool fails
 - Code changes -> implementer, then reviewer
 - Follow-up on an existing branch -> implementer: tell it to run `git merge --ff-only <branch>` in its worktree first; if that fails and `git status --porcelain --ignored` and `git log --oneline HEAD --not --exclude="$(git symbolic-ref --short HEAD)" --branches --remotes` print nothing, run `git reset --hard <branch>`, else stop and report
-- README -> implementer: audit first, apply after approval
+- README -> implementer: the task asks for the list of changes before the edit
 - Commits -> `git add <files>`, then a conventional commits message. Do not commit or merge on the branch of the user without an instruction. Do not push without an instruction.
 - Web -> web-researcher
 - Shell commands -> the quiet forms of the project CLAUDE.md, also in each task message; `set -o pipefail; <command> 2>&1 | tail -n 80` for other long output
