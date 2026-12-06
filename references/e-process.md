@@ -44,17 +44,17 @@ bd setup claude --stealth   # hooks and settings for Claude Code
 - Part 1 installs the CLI. `bd init --stealth` and `bd setup claude --stealth` run in Part 2, in each project.
 - "Local" means: the `--stealth` mode, the embedded Dolt database in `.beads/embeddeddolt/`, and no `bd dolt push` or `bd dolt pull`.
 - The embedded mode permits one writer. Only the orchestrator changes Beads. Subagents give their status in their last message.
-- Work cycle: `bd ready`, `bd show <id>`, `bd update <id> --claim`, `bd close <id>`. To make a task: `bd create "Title" -p 0`. To add a dependency: `bd dep add <child> <parent>`.
+- Work cycle: `bd ready`, `bd show <id>`, `bd update <id> --claim`, `bd close <id>`. To make a task: `bd create "Title" -p 0`. To add a dependency: `bd dep add <blocked> <blocker>` (an epic depends on its children).
 - Each bd command sends usage metrics that bd calls anonymous: the command name, the bd version and the OS platform, with a machine-derived ID, to `https://gastownhall-eventsapi.com/mp/collect`. `bd --version` sends them too. `bd metrics` shows "Anonymous usage metrics: ON" by default. Rule 7 applies: before the first bd command, get the approval of the user to run it, and ask whether to turn the metrics off. If the user agrees, run `bd metrics off`. Write the decision in the setup log.
 - `bd init --stealth` writes only `.git/info/exclude`, `beads.role` in `.git/config`, and `.beads/`. It writes no `AGENTS.md`, no hooks and no Claude Code setup (bd 1.3.4).
 - `bd setup claude --stealth` writes the SessionStart hook `bd prime --stealth --hook-json` to `.claude/settings.json` of the project. It also makes CLAUDE.md, or appends to it, a block of 54 lines (with the markers) between `<!-- BEGIN BEADS INTEGRATION ... -->` and `<!-- END BEADS INTEGRATION -->`. The block says "Use `bd remember` for persistent knowledge", which this section forbids. Plain `bd setup claude` writes the same files with the hook `bd prime --hook-json`.
 - Remove the Beads block from the project CLAUDE.md. If Beads made the file, delete it. `~/.claude/CLAUDE.md` has the line about Beads.
-- In CLI mode, `bd prime` prints about 5 KB at each SessionStart (4,955 bytes; 5,513 bytes with `--hook-json`, bd 1.3.4). A file `.beads/PRIME.md` replaces the default text (`bd prime --help`). `.beads/` is excluded from git, so the file stays local. To keep the start text short (section F2), write `.beads/PRIME.md` with this text. With it, the hook output was 478 bytes:
+- In CLI mode, `bd prime` prints about 5 KB at each SessionStart (4,955 bytes; 5,513 bytes with `--hook-json`, bd 1.3.4). A file `.beads/PRIME.md` replaces the default text (`bd prime --help`). `.beads/` is excluded from git, so the file stays local. To keep the start text short (section F2), write `.beads/PRIME.md` with this text. With the earlier text of this block, the hook output was 478 bytes (the dependency line is now about 50 bytes longer):
 
     ```
     Beads holds the tasks of this project. Only the orchestrator changes Beads.
     Work cycle: `bd ready`, `bd show <id>`, `bd update <id> --claim`, `bd close <id>`.
-    New task: `bd create "Title" -p 0`. Dependency: `bd dep add <child> <parent>`.
+    New task: `bd create "Title" -p 0`. Dependency: `bd dep add <blocked> <blocker>` (an epic depends on its children).
     Do not use `bd remember`: knowledge goes to brain-writer. Do not commit or push without an instruction.
     ```
 - Do not use `bd remember`. Knowledge goes to the vault. Beads keeps only tasks.

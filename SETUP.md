@@ -29,7 +29,7 @@ Do not copy this guide into a project, do not add it to a CLAUDE.md file and do 
 ## Session procedure
 
 1. Read `~/.claude/lean-harness/setup-log.md`. If it does not exist and the user asked for a phase, this is the first session: do phase 1. If it does not exist and the user asked for the check or for Part 2, stop. Do not create the log. Tell the user to do phase 1 first: the prompt of Part 1, in `<guide>`.
-2. Do the open items in the "After restart" section of the log first. If a check fails, fix it, or write the failure and tell the user. If the user asks for the check (section Check), skip this step. `references/acceptance-check.md` says what the check does with an open item.
+2. Do the open items in the "After restart" section of the log first: the items of Part 1 and of the current project. Leave the items of other projects to their own session. If a later change made an open item obsolete, write `obsolete: <cause>` with the evidence in the log, and close the item. If a check fails, fix it, or write the failure and tell the user. If the user asks for the check (section Check), skip this step. `references/acceptance-check.md` says what the check does with an open item.
 3. Choose the next phase of Part 1, the onboarding of Part 2 or the check (section Check). Do the work of the phase only after the approval of step 5.
 4. Before you change the user configuration, do rule 10.
 5. Show the user the plan: the tools, the exact commands and the files that change. Get one approval for the plan. The actions in the list of rule 7 need their own approval.
@@ -69,7 +69,7 @@ Rules:
     - the start of a background service (the XERJ user unit, `loginctl enable-linger`);
     - a change to the md files that are in a project now.
 8. Keep secrets out of md files, memory and the vault. Use environment variables, or the login or config command of the tool. The user enters each key in an own terminal. When you write an MCP server command or definition in the setup log, write a placeholder in place of each key or token. A server whose definition holds a key, or refers to one with `${VAR}`, stays where it is: do not move it into a subagent file. Tell the user.
-9. Before you change the md files of a project, protect the current state. In a git repository, if `git status --short` shows tracked changes, stop and ask the user to commit or stash them. Then commit only the md files that you will change (nothing to commit if git holds them), with a conventional commits message. The approval of the plan is the instruction to commit. Without git, copy each md file that you change to the backup folder below. Move content to a new location. Delete only the content that you can get from the code (section A1, step 3). The commit does not hold gitignored files, untracked files, the git hooks (their folder is `git rev-parse --git-path hooks`), `.git/config` and `.git/info/exclude`. Examples are `.claude/settings.local.json`, `.mcp.json` and `.beads/PRIME.md`. Before you change one of them, copy it to `~/.claude/lean-harness/backup/<date>-part2-<project>/`. Rule 10 says what to do when the folder exists. If the folder holds the files of another project with the same name, use a folder with a number at the end.
+9. Before you change the md files of a project, protect the current state. In a git repository, if `git status --short` shows tracked changes, stop and ask the user to commit or stash them. Then commit only the md files that you will change (nothing to commit if git holds them), with a conventional commits message. The approval of the plan is the instruction to commit. Without git, copy each md file that you change to the backup folder below. Move content to a new location. Delete only the content that you can get from the code (section A1, step 3). The commit does not hold gitignored files, untracked files, the git hooks (their folder is `git rev-parse --git-path hooks`), `.git/config` and `.git/info/exclude`. Examples are `CLAUDE.local.md`, `.claude/settings.local.json`, `.mcp.json` and `.beads/PRIME.md`. Before you change one of them, copy it to `~/.claude/lean-harness/backup/<date>-part2-<project>/`. Rule 10 says what to do when the folder exists. If the folder holds the files of another project with the same name, use a folder with a number at the end.
 10. Before each phase, back up the user configuration:
     - Copy each of these items that exists: `~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude/agents/`, `~/.claude/rules/`, the global ignore file (`git config --global core.excludesFile`; if it is empty, `~/.config/git/ignore`), and each skill folder that the phase changes.
     - Copy them to `~/.claude/lean-harness/backup/<date>-phase<N>/`. `<date>` has the form YYYY-MM-DD. Make the folder first (`mkdir -p`).
@@ -152,10 +152,19 @@ No tool installs in this phase. The checks of phase 3 make and delete a test fol
 
 The user starts the session in the project root. Reads from `<guide>` can ask for permission: the user approves them for this session.
 
+The project instruction file is the project `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `md_budget.py` counts both, and `.claude/CLAUDE.md`, as the project file. Use that file in every step below that names the project CLAUDE.md.
+
+If the setup log lists the project as onboarded, each step checks instead of running again:
+
+- Step 2: `.beads/` exists. Run `bd ready`, and check `.beads/PRIME.md` and the SessionStart hook.
+- Step 3: `graphify hook status` shows the hooks installed. Check the hooks and the graph.
+- Step 4: the prefix has an index. Run `xerj status`, and compare the installed hook block with the block of C2, because the installer skips a hook that holds the markers.
+- Step 5: the vault folder and the memory project exist. Check them.
+
 If the project is not a git repository, ask the user to choose:
 
 - `git init` and a baseline commit: do all steps.
-- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself in a folder without git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes` and `.gitignore` commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` needs git, so `scout` falls back to grep. In Verify and After restart, skip the items marked (git).
+- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself, which would undo the choice of no git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes` and `.gitignore` commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` uses the current folder as the root when there is no git, so it reads the prefix from the instruction file there. Start every session in the project root: in a subfolder the root check fails and `xs` allows grep. In Verify and After restart, skip the items marked (git).
 
 Write the choice in the setup log.
 
@@ -176,12 +185,12 @@ Write the choice in the setup log.
     - (git) `graphify hook status` shows the four hooks `installed`.
     - `graphify-out/GRAPH_REPORT.md` exists. If the repository is empty, report "not applicable yet".
     - (git) `post-commit`, `post-merge`, `post-checkout` and `post-rewrite` each hold the block `# xerj-hook-start`, or the installer told the user that it skipped the hook.
-    - (git) `xs --prefix` prints the prefix.
+    - `xs --prefix` prints the prefix.
     - `xerj status --prefix <prefix>` shows `verdict: fresh`, the last `xerj-done` line of the index run has no `stale-resume-plan`, and `xerj search "<topic>" --prefix <prefix>` returns passages with paths.
     - (git) The hook log: change an indexed file so that `xerj status` no longer shows `verdict: fresh`, and run `sh "$(git rev-parse --git-path hooks)/post-commit"`. Poll `~/.cache/xerj-autoindex.log` for up to 5 minutes (the job is detached, and a run takes about 80 s): it gets a new line that starts with a UTC timestamp. Then wait until `flock ~/.cache/xerj-autoindex-<prefix>.lock true` returns, so that the job has ended. Undo the change. If the status stays fresh, write "not testable now" in the log. The graphify log is `~/.cache/graphify-rebuild.log`.
     - The project CLAUDE.md names the prefix.
-    - The vault has `Projects/<project>/`, `permissions.additionalDirectories` in `.claude/settings.local.json` lists it, and `bm project list` shows `<project>-brain`.
-- After restart: tell the user to start a new session in the project and to give a work prompt, not the prompt of Part 2. Then the start text shows the lines of `.beads/PRIME.md`. (git) In that session, give `scout` a task that starts with a grep: the first Bash or Grep call gets the deny text of the scout hook (it names `xs` and the prefix), and the second is allowed. Tell the user to run `/hooks` and to confirm the project hooks that you kept. Write these checks in the setup log with the project path. In this session, write the kept project hooks there too, so that the check can compare them with `/hooks` (section Check).
+    - The vault has `Projects/<project>/`, `permissions.additionalDirectories` in `.claude/settings.local.json` lists it, and `bm project list --json` lists `<project>-brain` (the table form is cut in a narrow terminal, sources.md).
+- After restart: tell the user to start a new session in the project and to give a work prompt, not the prompt of Part 2. Then (git) the start text shows the lines of `.beads/PRIME.md`. In that session, give `scout` a task that starts with a grep: the first Bash or Grep call gets the deny text of the scout hook (it names `xs` and the prefix), and the second is allowed. Tell the user to run `/hooks` and to confirm the project hooks that you kept. Write these checks in the setup log with the project path. In this session, write the kept project hooks there too, so that the check can compare them with `/hooks` (section Check).
 - Log: add a row to "Onboarded projects". Tell the user which project files changed. Tell the user that these parts have an undo command: the blocks of Graphify and XERJ in the git hooks (C1, C2), the XERJ index (C2) and the memory project (F3). The index and the memory project have no copy. Do not push.
 
 ## Check

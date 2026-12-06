@@ -114,3 +114,9 @@ Beads 1.3.4, 2026-12-06 (scratch folder with no git repository): `bd init --stea
 Claude Code settings reference, [All settings](https://code.claude.com/docs/en/settings-reference.md), read on 2026-12-06 (index table only; the value format was not read): the keys `deniedMcpServers` ("Block specific MCP servers by URL, command, or name") and `disabledMcpjsonServers` ("Reject specific servers from a project's `.mcp.json`") are valid in any settings file. This is the source of Part 2, step 6.
 
 XERJ 1.0.0-rc.105, 2026-12-06 (read from the unit file that `xerj service install` wrote, on a systemd user session): `Restart=on-failure`, `RestartSec=5`, `TimeoutStopSec=60`, `WantedBy=default.target`, `ExecStart` with `--insecure --port 9200 --data-dir`. `xerj service status` and `systemctl --user` reported a false "not answering" without `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`. This is the source of the service model in C2.
+
+Basic Memory 1.0.0, 2026-12-06 (test): `bm project list --json` lists each project, so `<project>-brain` is found in any terminal width. The table form of `bm project list` is cut in a narrow terminal. This is the source of the Verify item of Part 2 and of `references/acceptance-check.md`.
+
+Beads 1.3.4, 2026-12-06 (`bd dep add --help`): `bd dep add A B` means A depends on (is blocked by) B. The form is `bd dep add <blocked> <blocker>`. This is the source of the text in E2 and of the `.beads/PRIME.md` template.
+
+No git, 2026-12-06 (scratch folder with `CLAUDE.local.md` and no git): `xs --prefix` printed the prefix, because `scripts/xs` uses `$PWD` as the root when git fails. `prefix_for` of `scripts/scout_first_grep.py` called it and returned the prefix, so the scout hook denies the first grep with no git. Run from a subfolder, the root check fails.

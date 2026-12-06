@@ -7,6 +7,7 @@ Claude Code loads the permanent context into each session before the first messa
 Claude Code loads these items into each session:
 
 - All levels of CLAUDE.md: managed, `~/.claude/CLAUDE.md`, `./CLAUDE.md` or `./.claude/CLAUDE.md`, and `./CLAUDE.local.md`, and the `CLAUDE.md` and `CLAUDE.local.md` files of each parent directory of the project. Claude Code adds the files together. One file does not replace a different file.
+- The project instruction file is `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `CLAUDE.local.md` is untracked, so a commit does not hold it. `scripts/md_budget.py` counts `CLAUDE.md`, `.claude/CLAUDE.md` and `CLAUDE.local.md` together as the project file.
 - All files that an `@import` line names. Imports put the text in order, but they do not decrease its cost.
 - The files in `.claude/rules/` and `~/.claude/rules/` that have no `paths` field.
 - Auto memory: the first 200 lines or 25 KB of `MEMORY.md`.
