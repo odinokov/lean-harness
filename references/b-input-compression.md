@@ -28,7 +28,7 @@ The rows are examples that this guide did not test. Check each one with `--help`
 | A long log | `set -o pipefail; <command> 2>&1 \| tail -n 80` |
 
 - A pipe returns the exit code of its last command, so `<command> 2>&1 | tail -n 80` exits 0 when the command fails, and Claude Code treats the failure as a success. `set -o pipefail;` first makes the pipe return the failure.
-- A loop needs `|| exit 1` inside a subshell with `set -o pipefail`, for example `(set -o pipefail; for t in <tests>; do <cmd> "$t" 2>&1 | tail -n 1 || exit 1; done)`. Without `pipefail` the loop exits 0 when a test fails.
+- A loop needs `|| exit 1` inside a subshell with `set -o pipefail`, for example `(set -o pipefail; for t in <tests>; do <cmd> "$t" 2>&1 | tail -n 1 || exit 1; done)`. Without `pipefail` the loop exits 0 when a test fails. A `for` loop returns the exit code of its last iteration only, so `|| exit 1` stops the loop at a failure in an earlier iteration.
 - This method has no hook. If the agent often runs the long form of a command, tell the user. The user can decide to add a PreToolUse hook for that one command. This guide does not install it.
 
 ## B2. The output limit of Claude Code: large tool results (item 17)

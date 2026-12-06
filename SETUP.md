@@ -180,7 +180,7 @@ Write the choice in the setup log.
     6. A2 for the local MCP servers of the project in `~/.claude.json` and for the servers in `.mcp.json` of the project (rule 7). If `.mcp.json` is tracked by git, do not edit it: other developers share it. Add the name of the server to `disabledMcpjsonServers` in `.claude/settings.local.json` (sources.md). If it is not tracked, run `claude mcp remove <name> -s project`. Write the add command of each removed server, or the name that you disabled, in the setup log.
 - Verify (the items marked (git) need git):
     - `python3 <guide>/scripts/md_budget.py --project .` gives exit code 0.
-    - The commands of the project instruction file are in their quiet forms, each form keeps the exit code of the command (B1), the build and lint commands operated in this session, and `test-runner` ran the test command (B1).
+    - The commands of the project instruction file are in their quiet forms, each form keeps the exit code of the command (B1; to check, run the quiet form once with `false` in place of the test command and see a non-zero exit code), the build and lint commands operated in this session, and `test-runner` ran the test command (B1).
     - (git) `bd ready` operates and `git status --short` shows no file in `.beads/`.
     - (git) `graphify hook status` shows the four hooks `installed`.
     - `graphify-out/GRAPH_REPORT.md` exists. If the repository is empty, report "not applicable yet".

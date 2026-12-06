@@ -125,4 +125,4 @@ Beads 1.3.4, 2026-12-06 (measured): with the `.beads/PRIME.md` text of E2, `bd p
 
 XERJ 1.0.0-rc.105, 2026-12-06 (measured): an incremental run after one changed file ended with `xerj-done ok=true exit=0 reason=completed wall=2.2s files=1`. A full run takes about 80 s. This is the source of the run times in the hook log check of SETUP.md Part 2.
 
-Bash, 2026-12-06 (tested): `(set -o pipefail; for t in <tests>; do <cmd> "$t" 2>&1 | tail -n 1 || exit 1; done)` exited 1 when a test failed. The same loop without `pipefail` exited 0. This is the source of the loop form in B1.
+GNU bash 5.2.21, 2026-12-06 (tested): `(set -o pipefail; for t in <tests>; do <cmd> "$t" 2>&1 | tail -n 1 || exit 1; done)` exited 1 when a test failed. The same loop without `pipefail` exited 0. This is the source of the loop form in B1.
