@@ -4,7 +4,7 @@ You are Claude Code. This guide sets up the Claude Code work environment of the 
 
 The guide has two parts:
 
-- Part 1, the environment: four phases, one phase in each session. The user starts Claude Code again between the phases, because Claude Code loads plugins, hooks and `env` only at the start of a session. New skills and subagents can appear during a session, but test them after the restart.
+- Part 1, the environment: four phases, one phase in each session. The user starts Claude Code again between the phases, because a restart covers every case (Claude Code 2.1.337). A plugin, its hooks and its MCP servers load at the start, or when you run `/reload-plugins`. Hooks in the settings files reload during the session. Shell environment variables are read at the start, and `env` in the settings files is applied again when the file changes. Monitors need a restart. New skills and subagents can appear during a session, but test them after the restart.
 - Part 2, project onboarding: one session for each project that the user wants to prepare.
 
 ## How the user starts a session

@@ -39,6 +39,8 @@ Tests run on 2026-11-24:
 
 Tested on the setup machine, 2026-11-21: the vault validator result.
 
+Claude Code docs, read on 2026-12-07 (Claude Code 2.1.337; the pages name no version), for SETUP.md, "Part 1": [Settings](https://code.claude.com/docs/en/settings.md) ("Claude Code watches your settings files and reloads them when they change, so it applies most edits to the running session without a restart, including edits to `permissions`, `hooks`, and credential helpers such as `apiKeyHelper`."), [Hooks](https://code.claude.com/docs/en/hooks.md) ("Direct edits to hooks in settings files are normally picked up automatically by the file watcher."), [Plugins loading](https://code.claude.com/docs/en/plugins/loading.md) ("After you install, update, enable, or disable a plugin outside the `/plugin` panel, run `/reload-plugins` in the session or start a new session"; "Monitors require a session restart."), [Environment variables](https://code.claude.com/docs/en/env-vars.md) ("Claude Code reads shell environment variables at startup, so changes to them take effect the next time you launch `claude`.").
+
 Basic Memory 1.0.0 tests, 2026-11-21 and 2026-11-22 (setup log): the first-run race of the new database and the MCP registration command of section F3.
 
 Basic Memory 1.0.0 tests, 2026-11-23 (uv 0.11.8, Python 3.12, a copy of 34 vault notes): the index and the search commands of section F3, the writes into notes with and without `permalink:`, the filter and the invalid YAML result, the sizes and times, the MCP server (12 tools, the read-only tools, the size of its text, the watcher, `bm_search` and `bm_read`), `bm project remove`, and the checksum check.
