@@ -11,6 +11,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Added
 
+- Add the auto memory test (Claude Code 2.1.337) to `references/sources.md` as the source of the F2 sentence; the vault-folder half is not tested (b10db27).
 - Add `scripts/harness_metrics.py`, which measures harness tool use from Claude Code transcripts, with stable metric definitions for a baseline (28e9c46, bc02986).
 - Add `scripts/xs`, a wrapper for XERJ search, and a scout first-grep hook: scout searches the index before it greps. The hook fails open with a timeout, covers Grep and Glob, and `xs` checks its usage (4e828be, e187d03).
 - Add a `--fresh` retry to the XERJ git hook after `reason=stale-resume-plan`, with timestamped log lines (fbb46ba).
@@ -38,6 +39,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Fixed
 
+- Fix `references/c-navigation.md`: the XERJ release asset is picked by `uname -m`, the first-commit test claim is narrowed to a code file, and the unsourced rebuild time is removed (4bc75eb, 7881013, d37f525). Fix `references/d-delegation.md`: the Claude Code version for the missing Grep and Glob tools is named (7330da6).
 - Fix the vault path in `brain-writer`, `scout` and F3: Write and Read do not expand `$OBSIDIAN_VAULT_PATH`, so the agents read it with `printenv` and give the tools the absolute path (2ddefd3, 9848656).
 - Fix `scripts/scout_first_grep.py`: a `command` that is not a string, a payload that is not a JSON object, or a `cwd` that is not a string no longer crashes the hook (a9be484, f935c1d).
 - Fix `md_budget.py`: it now counts `/CLAUDE.md` and `/CLAUDE.local.md` in the root directory (82d76dd).
