@@ -15,7 +15,7 @@
 | A skill and the system prompt of a subagent | The system prompt has priority |
 | The ponytail skill and the main session | Only `implementer` preloads the skill (D2). The CLAUDE.md line keeps the main session from loading it. The guide does not use the plugin |
 | prompt-improver nudges, CLAUDE.md and the system prompt of a subagent | CLAUDE.md and the system prompt have priority. Section E4 gives the rule for each nudge |
-| Hooks of prompt-improver | The hooks only add text. No hook that this guide installs changes a tool call. Plugin hooks also operate in subagents |
+| Hooks of prompt-improver | The hooks only add text. No hook that this guide installs rewrites a tool call. The hook of `scout` denies the first search grep once. Plugin hooks also operate in subagents |
 
 Tell the user about these licenses before an installation in a commercial project:
 

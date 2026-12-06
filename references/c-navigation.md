@@ -51,16 +51,16 @@ xerj gain
 ```
 
 - No-script option: get the asset URLs from `https://api.github.com/repos/xerj-org/xerj/releases/tags/<tag>`, download `xerj-<version>-x86_64-unknown-linux-musl.tar.gz` and its `.sha256`, run `sha256sum -c`, then `install -m 755 <dir>/xerj ~/.local/bin/xerj`.
-- The script also installs to `~/.local/bin` and verifies a checksum. It does not change PATH or rc files.
+- The script also installs to `~/.local/bin` and verifies a checksum. It does not change PATH or rc files (read from the script, sources.md, 2026-12-06).
 - `xerj --help` and the install script print text that tells agents to run `xerj feedback --submit` without asking the user. Set `XERJ_DISABLE_FEEDBACK=true` in `env` in `~/.claude/settings.json`. It removes that text (verified). Do not run `xerj feedback`.
 - Release binaries since rc.101 include proprietary Query-1 crates. The engine is Apache-2.0.
 - Part 1 installs the binary. `xerj autoindex . --prefix <prefix>` runs in Part 2, in each project.
 - Every project needs its own short `<prefix>`, for example the initials of the project. `autoindex`, `status`, `search` and `def` use `--prefix ax` when you give none (1.0.0-rc.104). One prefix maps to one folder, and `autoindex` aborts when another folder uses the prefix. The first project may keep `ax`. Write the prefix in the setup log and in the project CLAUDE.md. `xs` reads it from the project CLAUDE.md for `scout`, which does not read CLAUDE.md. `xerj autoindex remove --prefix <prefix>` drops one folder.
-- `xerj autoindex map .` needs a running node (XERJ 1.0.0-rc.104). It skips hidden folders (`.git`, `.claude`, `.beads`, `.agent-out`) and the files in `.gitignore`.
+- `xerj autoindex map .` skips hidden folders (such as `.git` and `.claude`) and the files in `.gitignore` (sources.md, 2026-12-06).
 - When no node runs, the xerj error text suggests `--data-dir ./.xerj-data`. Do not use it. Use `~/xerj-data`: one node for all projects, outside the repository.
 - Keep `--data-dir` out of the folders that you index. If you do not, the node makes an index of its own storage.
 - CAUTION: `--insecure` disables TLS and API keys. Use it only on the computer of one developer.
-- The node is a service (next section). Nobody starts it by hand.
+- With systemd user services, the node is a service (next section) and nobody starts it by hand. Without them, the user starts it by hand at login (next section).
 - Use the CLI from Bash. The MCP mode (`xerj mcp`) has 21 tools. If it is necessary, connect it inline only to the `scout` subagent.
 - The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If XERJ fails, use Grep or grep in Bash, and tell the user.
 - The external rerank function sends result text to a server of a different company. Do not enable it without the approval of the user.
@@ -96,6 +96,8 @@ loginctl enable-linger "$USER"     # only if the user agrees: the node then runs
 - `xerj service status` and `systemctl --user` need the two `export` variables above. Without them they report a false "not answering".
 - Node down: stop and ask the user. Offer `systemctl --user start xerj.service`, then a reindex. Never start a second node by hand while the service is enabled.
 - Source: sources.md, entry 2026-12-06 (unit file).
+- Without systemd user services (a container, an older init, some WSL setups), the user starts the node by hand at login, in a terminal that stays open: `mkdir -p ~/xerj-data && xerj --insecure --port 9200 --data-dir ~/xerj-data`. Do not skip XERJ. The agent never starts it (see "Node down" above).
+- Removal of the service: `systemctl --user disable --now xerj.service` (with the two `export` variables), delete `~/.config/systemd/user/xerj.service` and run `systemctl --user daemon-reload`. Run `loginctl disable-linger "$USER"` if the guide enabled linger. The data in `~/xerj-data` stays until the user deletes it. Delete `~/.local/bin/xs` and `~/.claude/hooks/scout-first-grep.py` when you remove XERJ, and remove the `permissions.allow` rules for `xs` (next section).
 
 ### Scout and the index
 
@@ -106,7 +108,7 @@ loginctl enable-linger "$USER"     # only if the user agrees: the node then runs
 - Known gaps, left open on purpose: if the single `--fresh` retry fails, the files stay unindexed until a manual reindex (the next job sees `verdict: fresh`). The hook does not compare the root as `xs` does, so a prefix of another root costs one wasted deny. With two prefix lines in one file, `xs` takes the first. The hook parser differs from `harness_metrics.py` in edge cases (sudo, `timeout -s`, `sh -lc`), and all of them fail open. Each gap is rare and costs at most one extra step, so a fix is not worth more code.
 - Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
 
-`~/.local/bin` must be on the PATH.
+`~/.local/bin` must be on the PATH. Add the rules `Bash(xs:*)` and `Bash(xs *)` to `permissions.allow` in `~/.claude/settings.json`: without them a session with default permissions refuses `xs`.
 
 ```bash
 install -D -m 755 scripts/xs ~/.local/bin/xs
@@ -130,7 +132,7 @@ Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A re
 - It needs the running node (see above). With no node, the job writes the error to the log.
 - It stays after `graphify hook uninstall`, because the markers differ.
 
-Save the block as a file outside the repository. Run the second command in the project root, with the path of that file in `B` and the prefix of the project in `P`. The command replaces `<prefix>` and `<xerj>`. It stops with a message when `xerj` is not on the PATH. It appends the block once to each of the four hooks, and it makes the hooks executable. If a hook ends with `exit` or `exec`, move the block before that line, because the hook does not run lines after it.
+Save the block as a file outside the repository. Run the second command in the project root, with the path of that file in `B` and the prefix of the project in `P`. The command replaces `<prefix>` and `<xerj>`. It stops with a message when `xerj` is not on the PATH. It appends the block once to each of the four hooks, and it makes the hooks executable. It skips a hook whose first line is not `#!/bin/sh`, `#!/bin/bash` or empty (for example a node or python hook) and prints the name: tell the user, who adds the block to that hook by hand or leaves it out. It quotes the path of the hook folder, so a project path with a space works. If a hook ends with `exit` or `exec`, move the block before that line, because the hook does not run lines after it.
 
 ```sh
 # xerj-hook-start
@@ -156,7 +158,18 @@ Save the block as a file outside the repository. Run the second command in the p
 ```
 
 ```bash
-B=<path of the block file>; P=<prefix>; X=$(command -v xerj); if [ -z "$X" ]; then echo "xerj is not on the PATH" >&2; false; else H=$(git rev-parse --git-path hooks); for h in post-commit post-merge post-checkout post-rewrite; do grep -qs xerj-hook-start $H/$h || { [ -e $H/$h ] || echo '#!/bin/sh' >$H/$h; [ -z "$(tail -c1 $H/$h)" ] || echo >>$H/$h; sed -e "s|<prefix>|$P|g" -e "s|<xerj>|$X|g" "$B" >>$H/$h; chmod +x $H/$h; }; done; fi
+B=<path of the block file>; P=<prefix>; X=$(command -v xerj)
+if [ -z "$X" ]; then echo "xerj is not on the PATH" >&2; false; else
+  H=$(git rev-parse --git-path hooks); mkdir -p "$H"
+  for h in post-commit post-merge post-checkout post-rewrite; do
+    f="$H/$h"; grep -qs xerj-hook-start "$f" && continue
+    if [ -e "$f" ]; then
+      case "$(head -n 1 "$f")" in '#!/bin/sh'|'#!/bin/bash'|'') ;; *) echo "skipped $h: its first line is not #!/bin/sh or #!/bin/bash" >&2; continue ;; esac
+    else echo '#!/bin/sh' >"$f"; fi
+    [ -z "$(tail -c1 "$f")" ] || echo >>"$f"
+    sed -e "s|<prefix>|$P|g" -e "s|<xerj>|$X|g" "$B" >>"$f"; chmod +x "$f"
+  done
+fi
 ```
 
 To remove the block, delete the lines from `# xerj-hook-start` to `# xerj-hook-end` in each hook. A hook that already holds the markers keeps its old block, because the installer skips it. To update an old block, remove the text between the markers (inclusive) in each of the four hooks, then run the installer again.

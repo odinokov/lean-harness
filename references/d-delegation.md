@@ -17,7 +17,7 @@ The user runs these two commands. The user can choose another main model or no a
 - The advisor operates only through the Anthropic API. The feature flags of Claude Code are also necessary. If the environment variable `DISABLE_TELEMETRY` is set, the advisor stays off.
 - Each advisor call reads the full conversation again, without a cache. A short session decreases the cost of each call.
 - The model selects the moment of the call. To control it, put one line in `~/.claude/CLAUDE.md`: consult the advisor before you complete a plan and before you say that a task is done.
-- Subagents get the advisor from the main session. In the prompts of `scout`, `doc-converter`, `log-digester`, `test-runner` and `brain-writer`, write: "Do not consult the advisor."
+- Subagents get the advisor from the main session. In the prompts of `scout`, `doc-converter`, `log-digester`, `test-runner`, `web-researcher` and `brain-writer`, write: "Do not consult the advisor."
 
 Rules for the orchestrator:
 
@@ -72,7 +72,7 @@ These settings apply to the subagents that have "no" in the CLAUDE.md column of 
 - A `tools` list without `Skill` also stops the use of other skills. The templates in `assets/agents/` use this method.
 - Keep the `skills` field empty.
 - Keep the body of the system prompt to a maximum of 15 lines. `brain-writer` is exempt, because its note format must be present at runtime.
-- Write all that the subagent must know in the delegation message: the goal, the input paths, the output file, the reply format and the stop condition.
+- Write all that the subagent must know in the delegation message: the goal, the input paths, the limits, the output file, the reply format and the stop condition.
 
 The subagents with "yes" in that column do not use these settings, because the project conventions are necessary for their work.
 
