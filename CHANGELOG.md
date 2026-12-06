@@ -31,6 +31,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Document that `xs` without git uses the current folder as the root, and in a subfolder exits 4 and allows grep (1dfa07d, 2dda8c5, 9c10d99).
 - Change `xerj status` checks to pass `--prefix`, and replace the hook run time with measured values (9c10d99).
 - Change the README to match the guide and drop the token saving claim, because none is measured yet (4958d02, 884d937).
+- Split long functions in the scripts; behavior unchanged (4435af5, ed444d2, 8257aa0, ca0475d).
 
 ### Fixed
 
