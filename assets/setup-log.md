@@ -17,6 +17,7 @@ Keep this file short. Write results and decisions, not tool output.
 | curl | |
 | Claude Code (2.1.331 or later) | |
 | Homebrew (optional, for Beads) | |
+| `~/.local/bin` on PATH; `flock`, `setsid`, `timeout`, `sha256sum`; systemd user services | |
 | `bashOutputMaxChars`, `BASH_MAX_OUTPUT_LENGTH` (B2) | |
 
 ## Tools

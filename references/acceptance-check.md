@@ -50,9 +50,11 @@ Part 2, "Verify":
 - [ ] `md_budget.py`
 - [ ] (git) `xs --prefix` prints the prefix
 - [ ] the quiet commands in the project CLAUDE.md (B1)
-- [ ] `bd ready` and `.beads/`
-- [ ] `graphify hook status` and `GRAPH_REPORT.md`
-- [ ] the block `# xerj-hook-start`, `xerj status` and `xerj search`; the last `xerj-done` line of the index run has no `stale-resume-plan`, and the log lines have a UTC timestamp (a stop with `reason=stale-resume-plan` gets one `--fresh` retry in the hook block)
+- [ ] (git) `bd ready` and `.beads/`
+- [ ] (git) `graphify hook status`
+- [ ] `GRAPH_REPORT.md`
+- [ ] (git) the block `# xerj-hook-start`, and the log test of the hook: the log lines have a UTC timestamp
+- [ ] `xerj status`, `xerj search`, and the last `xerj-done` line of the index run has no `stale-resume-plan`
 - [ ] the prefix in the project CLAUDE.md
 - [ ] the vault folder, `permissions.additionalDirectories` and `bm project list`
 
@@ -60,7 +62,7 @@ Part 2, "After restart":
 
 - [ ] the start text and `.beads/PRIME.md`
 - [ ] `/hooks` and the kept hooks in the setup log
-- [ ] (log) the scout hook: the first grep of `scout` is denied, the second is allowed
+- [ ] (log) (git) the scout hook: the first grep of `scout` is denied, the second is allowed
 
 No list in SETUP.md:
 
