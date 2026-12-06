@@ -33,6 +33,12 @@ Tests run on 2026-11-22 (Graphify 0.9.114, XERJ 1.0.0-rc.104 with a stub `xerj` 
 - `xerj --help`, XERJ 1.0.0-rc.104, and the install script `https://xerj.org/get`, read on 2026-11-22: the options `--insecure` and `--data-dir`, the node start `xerj --insecure --data-dir ~/xerj-data`, and `XERJ_DISABLE_FEEDBACK=true` (same as `--disable-feedback`).
 - `graphify install --project` in an empty git repository, Graphify 0.9.114, 2026-11-22: it wrote `.claude/skills/graphify/`, `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/settings.json`. `~/.claude/CLAUDE.md` did not change.
 
+Tests run on 2026-12-07 (GNU coreutils timeout 9.4, util-linux flock 2.39.3, `/bin/sh` is dash, a stub `xerj`, a scratch repository), for the `timeout 60` before `xerj status` in the C2 hook block:
+
+- Status fresh: no `autoindex` call, the lock is free.
+- Status hangs with a child process: `autoindex` runs 61.8 s after the status call, no process is left, the lock is free.
+- Control, the block without the timeout: at 93 s the lock is still held and `autoindex` did not run.
+
 Tests run on 2026-11-24:
 
 - `claude --help`, Claude Code 2.1.331, read on 2026-11-24: the option `--effort <level>` ("Effort level for the current session") takes `low`, `medium`, `high`, `xhigh` or `max`.

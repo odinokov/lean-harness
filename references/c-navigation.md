@@ -123,7 +123,7 @@ Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A re
 - It needs Linux util-linux (`setsid`, `flock`) and coreutils (`timeout`).
 - It skips linked worktrees, and it skips a `git checkout -- <file>` (the third argument of `post-checkout` is 0). All skip logic is in a subshell, so it does not end the hook file, and the blocks of other tools (graphify, Beads) still run.
 - It runs detached, so `git commit` returns at once. It logs to `~/.cache/xerj-autoindex.log`.
-- The job waits for a lock of the prefix, so queued jobs run one after another. Then it stops if `xerj status --prefix <prefix>` shows a `verdict:` line with `fresh` (the real output pads the spaces), so a queued job after a finished run does nothing. `timeout` ends a run after 30 minutes.
+- The job waits for a lock of the prefix, so queued jobs run one after another. Then it stops if `xerj status --prefix <prefix>` shows a `verdict:` line with `fresh` (the real output pads the spaces), so a queued job after a finished run does nothing. `timeout` ends a run after 30 minutes. `timeout 60` ends a hung `xerj status`, and the job then runs `autoindex`.
 - Each log line of `autoindex` starts with a UTC timestamp.
 - When the last line of the output of `autoindex` has `reason=stale-resume-plan`, the job runs `autoindex --fresh` once more. It uses the same lock and the rest of the 30 minutes.
 - XERJ 1.0.0-rc.105 (tested): that stop leaves new files unindexed while `status` can still show `verdict: fresh`.
@@ -143,7 +143,7 @@ Save the block as a file outside the repository. Run the second command in the p
   mkdir -p ~/.cache
   setsid sh -c '
     flock -w 7200 9 || exit 0
-    "<xerj>" status --prefix <prefix> | grep -Eq "verdict:[[:space:]]+fresh" && exit 0
+    timeout 60 "<xerj>" status --prefix <prefix> | grep -Eq "verdict:[[:space:]]+fresh" && exit 0
     O=$(mktemp) || exit 0
     trap "rm -f $O" EXIT
     log() { while IFS= read -r l || [ -n "$l" ]; do printf "%s %s\n" "$(date -u +%FT%TZ)" "$l"; done <"$O" >>~/.cache/xerj-autoindex.log; : >"$O"; }
