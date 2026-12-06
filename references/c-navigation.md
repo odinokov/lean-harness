@@ -54,7 +54,7 @@ xerj gain
 - `xerj --help` and the install script print text that tells agents to run `xerj feedback --submit` without asking the user. Set `XERJ_DISABLE_FEEDBACK=true` in `env` in `~/.claude/settings.json`. It removes that text (verified). Do not run `xerj feedback`.
 - Release binaries since rc.101 include proprietary Query-1 crates. The engine is Apache-2.0.
 - Part 1 installs the binary. `xerj autoindex . --prefix <prefix>` runs in Part 2, in each project.
-- Every project needs its own short `<prefix>`, for example the initials of the project. `autoindex`, `status`, `search` and `def` use `--prefix ax` when you give none (1.0.0-rc.104). One prefix maps to one folder, and `autoindex` aborts when another folder uses the prefix. The first project may keep `ax`. Write the prefix in the setup log and in the project CLAUDE.md. The orchestrator gives it to `scout` in each task message, because `scout` does not read CLAUDE.md. `xerj autoindex remove --prefix <prefix>` drops one folder.
+- Every project needs its own short `<prefix>`, for example the initials of the project. `autoindex`, `status`, `search` and `def` use `--prefix ax` when you give none (1.0.0-rc.104). One prefix maps to one folder, and `autoindex` aborts when another folder uses the prefix. The first project may keep `ax`. Write the prefix in the setup log and in the project CLAUDE.md. `xs` reads it from the project CLAUDE.md for `scout`, which does not read CLAUDE.md. `xerj autoindex remove --prefix <prefix>` drops one folder.
 - `xerj autoindex map .` needs a running node (XERJ 1.0.0-rc.104). It skips hidden folders (`.git`, `.claude`, `.beads`, `.agent-out`) and the files in `.gitignore`.
 - When no node runs, the xerj error text suggests `--data-dir ./.xerj-data`. Do not use it. Use `~/xerj-data`: one node for all projects, outside the repository.
 - Keep `--data-dir` out of the folders that you index. If you do not, the node makes an index of its own storage.
@@ -63,6 +63,19 @@ xerj gain
 - Use the CLI from Bash. The MCP mode (`xerj mcp`) has 21 tools. If it is necessary, connect it inline only to the `scout` subagent.
 - The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If XERJ fails, use Grep or grep in Bash, and tell the user.
 - The external rerank function sends result text to a server of a different company. Do not enable it without the approval of the user.
+
+### Scout and the index
+
+- `scripts/xs "<what you need>"` runs `xerj search` with the prefix of the repository. `xs -d <symbol>` runs `xerj def`. `xs --prefix` prints the prefix only.
+- `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, in the main checkout (also from a linked worktree).
+- `xs` exits 4 with "grep allowed" when there is no prefix or the prefix indexes another root. It exits 2 with "XERJ node down" and never starts a node.
+- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
+- Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
+
+```bash
+install -m 755 scripts/xs ~/.local/bin/xs
+install -D -m 755 scripts/scout_first_grep.py ~/.claude/hooks/scout-first-grep.py
+```
 
 ### XERJ index refresh from git hooks
 

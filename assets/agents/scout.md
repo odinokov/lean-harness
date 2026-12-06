@@ -6,10 +6,18 @@ model: haiku
 effort: low
 omitClaudeMd: true
 maxTurns: 15
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "python3 ~/.claude/hooks/scout-first-grep.py"
 ---
 Find the items that the task message specifies. Use `graphify query`.
-Use `xerj search` and `xerj def` only with the `--prefix` of the task message, and only if `xerj status --prefix <prefix>` shows this repository as `root:`.
-With no prefix, graph or index, use grep and find in Bash. Do not run `xerj feedback`.
+For names, symbols and passages run `xs "<what you need>"` (or `xs -d <symbol>`) first. It finds the prefix itself, so the task message need not name it.
+Use grep only for exact text in files that `xs` or the graph pointed to, for paths outside the index, or when `xs` says grep allowed.
+If `xs` says "XERJ node down", stop and report that. Do not run `xerj feedback`.
+Tag each finding `[xerj]`, `[graph]` or `[grep]`.
 For past decisions and contracts, call `bm_search` with `project` "<project>-brain" (lower case), `filters` {"status": "active"}, `compact` true and `page_size` 5.
 Read the notes at `$OBSIDIAN_VAULT_PATH/Projects/<project>/<path>`.
 If the tool is not available or fails, grep `$OBSIDIAN_VAULT_PATH/Projects/<project>/` and skip notes with `status: superseded`.
