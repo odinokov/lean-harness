@@ -15,14 +15,16 @@ Phase 1, "After restart":
 - [ ] `/model` and `/advisor`
 - [ ] `CLAUDE_CODE_SUBAGENT_MODEL`
 - [ ] `git check-ignore`
-- [ ] (log) the test call of `scout`
+- [ ] (log) `/agents` lists the six subagents with no error, and the test call of `scout`
 
 Phase 2, "After restart":
 
 - [ ] `seq 1 20000` gives a file path and a preview (B2); not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log
 - [ ] `bd --version`, `graphify --help` and `xerj --version`
+- [ ] `command -v xs xerj`, `xerj status --prefix <unused prefix>` (not exit 2), the service (`is-enabled`, and linger if the user agreed) and the `xs` rules in `permissions.allow`
 - [ ] (log) prompt-improver
 - [ ] (log) `markitdown`
+- [ ] (log) `/agents` lists `doc-converter` with no error
 - [ ] (log) `/handoff`
 - [ ] (log) the implementer quote test: in a git repository, `implementer` gets the task of SETUP.md (phase 2, "After restart"): no Read, no Skill, no file change, no commit, quote rule 2 of its preloaded ponytail skill word for word, or reply none. The quote matches rule 2 of `~/.claude/skills/ponytail/SKILL.md`, and the reply or the transcript shows no Read or Skill tool call
 
@@ -46,10 +48,11 @@ No list in SETUP.md:
 Part 2, "Verify":
 
 - [ ] `md_budget.py`
+- [ ] (git) `xs --prefix` prints the prefix
 - [ ] the quiet commands in the project CLAUDE.md (B1)
 - [ ] `bd ready` and `.beads/`
 - [ ] `graphify hook status` and `GRAPH_REPORT.md`
-- [ ] the block `# xerj-hook-start`, `xerj status` and `xerj search`; the log lines have a UTC timestamp, and a stop with `reason=stale-resume-plan` gets one `--fresh` retry
+- [ ] the block `# xerj-hook-start`, `xerj status` and `xerj search`; the last `xerj-done` line of the index run has no `stale-resume-plan`, and the log lines have a UTC timestamp (a stop with `reason=stale-resume-plan` gets one `--fresh` retry in the hook block)
 - [ ] the prefix in the project CLAUDE.md
 - [ ] the vault folder, `permissions.additionalDirectories` and `bm project list`
 
@@ -57,6 +60,7 @@ Part 2, "After restart":
 
 - [ ] the start text and `.beads/PRIME.md`
 - [ ] `/hooks` and the kept hooks in the setup log
+- [ ] (log) the scout hook: the first grep of `scout` is denied, the second is allowed
 
 No list in SETUP.md:
 
