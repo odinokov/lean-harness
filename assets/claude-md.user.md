@@ -23,8 +23,8 @@
   goes to scout and web-researcher, not to Explore.
 
 ## Routing
-- Architecture, code and docs questions -> scout (`GRAPH_REPORT.md`, `graphify query`, `xerj search`, `xerj def`); give scout the XERJ prefix of the project CLAUDE.md;
-  no xerj node? The orchestrator starts it, on a dev machine only: `xerj --insecure --data-dir ~/xerj-data &`
+- Architecture, code and docs questions -> scout (`GRAPH_REPORT.md`, `xerj search`, `xerj def`); scout finds the prefix itself, so messages say what to find, not how;
+  no xerj node? Stop and ask the user; never start a second node (the node is a systemd user service)
 - PDF and Office files -> doc-converter
 - Past decisions and contracts -> scout: Basic Memory search (`bm_search`); grep of `$OBSIDIAN_VAULT_PATH/Projects/<project>/` only if the tool fails
 - Code changes -> implementer, then reviewer

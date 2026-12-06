@@ -4,7 +4,7 @@ Before you read a full file, use a map or an index. Graphify answers the questio
 
 | Question | Tool |
 | --- | --- |
-| How a module is made, what depends on what | Graphify: `GRAPH_REPORT.md`, `graphify query` |
+| How a module is made, what depends on what | Graphify: `GRAPH_REPORT.md` |
 | Where a symbol is defined, where a topic occurs | XERJ: `xerj def`, `xerj search` |
 | An exact line in a known file | Grep |
 
@@ -22,10 +22,11 @@ graphifyy needs Python 3.11.5 or later. The CLI install alone does not change `~
 - `graphify install --project` (0.9.114) writes more than the skill: `.claude/skills/graphify/` (SKILL.md and references/), a `## graphify` section of 10 lines in `CLAUDE.md` (it makes the file if it is missing), `.claude/CLAUDE.md` (3 lines), three hooks in `.claude/settings.json` and a copy `.claude/settings.json.graphify-bak`. The hooks are SessionStart with matcher `compact` (`graphify hook-guard compact`), PreToolUse `Bash|Grep` (`graphify hook-guard search`) and PreToolUse `Read|Glob` (`graphify hook-guard read`). It does not change `~/.claude/`.
 - `~/.claude/CLAUDE.md` already routes graph questions to `scout`. Remove the `## graphify` section from CLAUDE.md (delete the file if graphify made it). Delete `.claude/CLAUDE.md` if graphify made it. Keep the three hooks only if the user wants them (as for `graphify claude install`, below). Otherwise remove them from `.claude/settings.json` and delete `.claude/settings.json.graphify-bak`.
 - Results: `graphify-out/GRAPH_REPORT.md` (summary), `graph.json` (graph) and `graph.html` (view for a browser).
-- For a question about architecture, `scout` starts with `GRAPH_REPORT.md`. Then it uses `graphify query "<question>"`, `graphify path "A" "B"` and `graphify explain "X"`.
+- For a question about architecture, `scout` reads `GRAPH_REPORT.md` first, then uses `xs` and grep. It does not use `graphify query`, `path` or `explain` (sources.md, 2026-12-06).
 - To update the graph by hand, use the CLI: `graphify update .`. It needs no LLM. Do not start the skill in the main session of a task.
 - `graphify hook install` (0.9.114) refreshes the graph at each commit, so the refresh does not depend on Claude. It writes `post-commit`, `post-checkout`, `post-merge` and `post-rewrite` as blocks between `# graphify-hook-start` and `# graphify-hook-end`, and it appends to hooks that exist. `graphify hook status` lists the four hooks as `installed` or `not installed` and the merge driver as `registered` or `not registered` (tested). `graphify hook uninstall` removes the blocks.
 - The hook starts a detached rebuild. The rebuild needs no LLM and no API key. It logs to `~/.cache/graphify-rebuild.log`. It takes about 40 s on a small repository. `built_at_commit` in `graph.json` shows the commit of the graph.
+- The root commit of a repository builds nothing, because the hook compares the commit with `HEAD~1` (tested, 0.9.114). After the first commit, run `graphify update .`. Later commits and `git commit --amend` of a commit with a parent build the graph (tested).
 - The first commit after the install builds `graphify-out/`, if the commit changes a code or Markdown file (tested for both). A commit that changes only `.gitattributes` builds nothing (tested). Run `graphify update .` to build at once.
 - Add `graphify-out/` to the `.gitignore` of the project. The install does not.
 - The install writes `.gitattributes` with the line `graphify-out/graph.json merge=graphify`, and it registers the merge driver in `.git/config`. Commit `.gitattributes` and only the lines that you added to `.gitignore`. If the file has other changes, stage by hunk, so that `git status` stays clean. `graphify hook uninstall` deletes the file when it has no other entries.
@@ -41,7 +42,7 @@ graphifyy needs Python 3.11.5 or later. The CLI install alone does not change `~
 
 ```bash
 curl -fsSL https://xerj.org/get | sh         # only after the approval of the user
-xerj --insecure --data-dir ~/xerj-data &     # local node on 127.0.0.1
+# the local node runs as a user service, see "XERJ node as a service"
 xerj autoindex map . --prefix <prefix>      # preview, writes nothing
 xerj autoindex . --prefix <prefix>
 xerj search "how do we rotate the WAL segment" --prefix <prefix>
@@ -54,24 +55,78 @@ xerj gain
 - `xerj --help` and the install script print text that tells agents to run `xerj feedback --submit` without asking the user. Set `XERJ_DISABLE_FEEDBACK=true` in `env` in `~/.claude/settings.json`. It removes that text (verified). Do not run `xerj feedback`.
 - Release binaries since rc.101 include proprietary Query-1 crates. The engine is Apache-2.0.
 - Part 1 installs the binary. `xerj autoindex . --prefix <prefix>` runs in Part 2, in each project.
-- Every project needs its own short `<prefix>`, for example the initials of the project. `autoindex`, `status`, `search` and `def` use `--prefix ax` when you give none (1.0.0-rc.104). One prefix maps to one folder, and `autoindex` aborts when another folder uses the prefix. The first project may keep `ax`. Write the prefix in the setup log and in the project CLAUDE.md. The orchestrator gives it to `scout` in each task message, because `scout` does not read CLAUDE.md. `xerj autoindex remove --prefix <prefix>` drops one folder.
+- Every project needs its own short `<prefix>`, for example the initials of the project. `autoindex`, `status`, `search` and `def` use `--prefix ax` when you give none (1.0.0-rc.104). One prefix maps to one folder, and `autoindex` aborts when another folder uses the prefix. The first project may keep `ax`. Write the prefix in the setup log and in the project CLAUDE.md. `xs` reads it from the project CLAUDE.md for `scout`, which does not read CLAUDE.md. `xerj autoindex remove --prefix <prefix>` drops one folder.
 - `xerj autoindex map .` needs a running node (XERJ 1.0.0-rc.104). It skips hidden folders (`.git`, `.claude`, `.beads`, `.agent-out`) and the files in `.gitignore`.
 - When no node runs, the xerj error text suggests `--data-dir ./.xerj-data`. Do not use it. Use `~/xerj-data`: one node for all projects, outside the repository.
 - Keep `--data-dir` out of the folders that you index. If you do not, the node makes an index of its own storage.
 - CAUTION: `--insecure` disables TLS and API keys. Use it only on the computer of one developer.
-- The node does not start automatically. The orchestrator starts it at the start of each session that uses XERJ, with the node command of the code block above.
+- The node is a service (next section). Nobody starts it by hand.
 - Use the CLI from Bash. The MCP mode (`xerj mcp`) has 21 tools. If it is necessary, connect it inline only to the `scout` subagent.
 - The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If XERJ fails, use Grep or grep in Bash, and tell the user.
 - The external rerank function sends result text to a server of a different company. Do not enable it without the approval of the user.
 
+### XERJ node as a service
+
+On Linux with systemd user services, run the node as a user service. One node serves all projects. Save this as `~/.config/systemd/user/xerj.service` (`xerj service install` writes the same file). `%h` is the home directory. Change `ExecStart` if `xerj` is installed elsewhere:
+
+```ini
+[Unit]
+Description=XERJ search node
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/xerj --insecure --port 9200 --data-dir %h/xerj-data
+WorkingDirectory=%h/xerj-data
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
+mkdir -p ~/xerj-data ~/.config/systemd/user
+systemctl --user daemon-reload && systemctl --user enable --now xerj.service
+loginctl enable-linger "$USER"     # only if the user agrees: the node then runs without a login session
+```
+
+- Check the node only with `xerj status --prefix <prefix>`. Exit 2 means the node is down.
+- `xerj service status` and `systemctl --user` need the two `export` variables above. Without them they report a false "not answering".
+- Node down: stop and ask the user. Offer `systemctl --user start xerj.service`, then a reindex. Never start a second node by hand while the service is enabled.
+- Source: sources.md, entry 2026-12-06 (unit file).
+
+### Scout and the index
+
+- `scripts/xs "<what you need>"` runs `xerj search` with the prefix of the repository. `xs -d <symbol>` runs `xerj def`. `xs --prefix` prints the prefix only.
+- `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, in the main checkout (also from a linked worktree).
+- `xs` exits 4 with "grep allowed" when there is no prefix or the prefix indexes another root. It exits 2 with "XERJ node down" and never starts a node.
+- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`, and every Grep or Glob tool call) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
+- Known gaps, left open on purpose: if the single `--fresh` retry fails, the files stay unindexed until a manual reindex (the next job sees `verdict: fresh`). The hook does not compare the root as `xs` does, so a prefix of another root costs one wasted deny. With two prefix lines in one file, `xs` takes the first. The hook parser differs from `harness_metrics.py` in edge cases (sudo, `timeout -s`, `sh -lc`), and all of them fail open. Each gap is rare and costs at most one extra step, so a fix is not worth more code.
+- Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
+
+`~/.local/bin` must be on the PATH.
+
+```bash
+install -D -m 755 scripts/xs ~/.local/bin/xs
+install -D -m 755 scripts/scout_first_grep.py ~/.claude/hooks/scout-first-grep.py
+```
+
 ### XERJ index refresh from git hooks
 
-XERJ 1.0.0-rc.104 has no installer for git or Claude hooks, and a repeat `xerj autoindex` run takes as long as the first one: two runs on a small repository took 85.6 s and 76.1 s with no new record to send. Use the block below, so the refresh does not depend on Claude. Rules:
+Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A repeat `xerj autoindex` run takes as long as the first one: two runs on a small repository took 85.6 s and 76.1 s with no new record to send (rc.104). Use the block below, so the refresh does not depend on Claude. Rules:
 
 - It needs Linux util-linux (`setsid`, `flock`) and coreutils (`timeout`).
 - It skips linked worktrees, and it skips a `git checkout -- <file>` (the third argument of `post-checkout` is 0). All skip logic is in a subshell, so it does not end the hook file, and the blocks of other tools (graphify, Beads) still run.
 - It runs detached, so `git commit` returns at once. It logs to `~/.cache/xerj-autoindex.log`.
 - The job waits for a lock of the prefix, so queued jobs run one after another. Then it stops if `xerj status --prefix <prefix>` shows a `verdict:` line with `fresh` (the real output pads the spaces), so a queued job after a finished run does nothing. `timeout` ends a run after 30 minutes.
+- Each log line of `autoindex` starts with a UTC timestamp.
+- When the last line of the output of `autoindex` has `reason=stale-resume-plan`, the job runs `autoindex --fresh` once more. It uses the same lock and the rest of the 30 minutes.
+- XERJ 1.0.0-rc.105 (tested): that stop leaves new files unindexed while `status` can still show `verdict: fresh`.
+- Exit code 3 also means the normal `reason=completed-with-junk`, so the retry keys on the reason text only.
+- A SIGTERM, SIGINT or SIGHUP writes the output so far to the log and removes the temp file. The trap runs after the running `autoindex` ends, so a kill of the shell alone waits for it, and the log stays empty during a run.
+- The errors of `flock`, `mktemp`, `date` and `xerj status` go to the same log, without a timestamp.
 - It needs the running node (see above). With no node, the job writes the error to the log.
 - It stays after `graphify hook uninstall`, because the markers differ.
 
@@ -86,8 +141,16 @@ Save the block as a file outside the repository. Run the second command in the p
   setsid sh -c '
     flock -w 7200 9 || exit 0
     "<xerj>" status --prefix <prefix> | grep -Eq "verdict:[[:space:]]+fresh" && exit 0
-    timeout 1800 "<xerj>" autoindex --prefix <prefix> "$0"
-  ' "$(git rev-parse --show-toplevel)" 9>~/.cache/xerj-autoindex-<prefix>.lock >>~/.cache/xerj-autoindex.log 2>&1 </dev/null &
+    O=$(mktemp) || exit 0
+    trap "rm -f $O" EXIT
+    log() { while IFS= read -r l || [ -n "$l" ]; do printf "%s %s\n" "$(date -u +%FT%TZ)" "$l"; done <"$O" >>~/.cache/xerj-autoindex.log; : >"$O"; }
+    trap "log; rm -f $O; exit 1" INT TERM HUP
+    S=$(date +%s)
+    timeout 1800 "<xerj>" autoindex --prefix <prefix> "$0" >"$O" 2>&1
+    tail -n 1 "$O" | grep -q "^xerj-done.*reason=stale-resume-plan" && R=1; log; [ -n "$R" ] || exit 0
+    T=$((1800 - $(date +%s) + S)); [ "$T" -gt 0 ] || exit 0
+    timeout "$T" "<xerj>" autoindex --prefix <prefix> "$0" --fresh >"$O" 2>&1; log
+  ' "$(git rev-parse --show-toplevel)" 9>~/.cache/xerj-autoindex-<prefix>.lock >/dev/null 2>>~/.cache/xerj-autoindex.log </dev/null &
 )
 # xerj-hook-end
 ```
@@ -96,4 +159,4 @@ Save the block as a file outside the repository. Run the second command in the p
 B=<path of the block file>; P=<prefix>; X=$(command -v xerj); if [ -z "$X" ]; then echo "xerj is not on the PATH" >&2; false; else H=$(git rev-parse --git-path hooks); for h in post-commit post-merge post-checkout post-rewrite; do grep -qs xerj-hook-start $H/$h || { [ -e $H/$h ] || echo '#!/bin/sh' >$H/$h; [ -z "$(tail -c1 $H/$h)" ] || echo >>$H/$h; sed -e "s|<prefix>|$P|g" -e "s|<xerj>|$X|g" "$B" >>$H/$h; chmod +x $H/$h; }; done; fi
 ```
 
-To remove the block, delete the lines from `# xerj-hook-start` to `# xerj-hook-end` in each hook.
+To remove the block, delete the lines from `# xerj-hook-start` to `# xerj-hook-end` in each hook. A hook that already holds the markers keeps its old block, because the installer skips it. To update an old block, remove the text between the markers (inclusive) in each of the four hooks, then run the installer again.

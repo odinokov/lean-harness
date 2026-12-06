@@ -1,0 +1,49 @@
+#!/bin/sh
+# xs [-d] [-k N] "<what you need>"  |  xs --prefix
+# Searches the XERJ index of the current repository. It never starts a node.
+k=5 def=0 only_prefix=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    -d) def=1; shift ;;
+    -k) [ $# -ge 2 ] || { echo 'usage: xs -k N' >&2; exit 64; }; k=$2; shift 2 ;;
+    --prefix) only_prefix=1; shift ;;
+    *) break ;;
+  esac
+done
+root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+# A linked worktree uses the main checkout.
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
+  [ "$(basename "$common")" = .git ] && root=$(dirname "$common")
+prefix=
+for f in "$root/CLAUDE.local.md" "$root/CLAUDE.md"; do
+  [ -f "$f" ] || continue
+  prefix=$(sed -n 's/^[-* ]*XERJ prefix: `\([^`]*\)`.*/\1/p' "$f" | head -n 1)
+  case $prefix in '<'*) prefix= ;; esac # the template placeholder
+  [ -n "$prefix" ] && break
+done
+if [ -z "$prefix" ]; then
+  echo "no XERJ prefix for $root: grep allowed"
+  exit 4
+fi
+if [ "$only_prefix" = 1 ]; then
+  echo "$prefix"
+  exit 0
+fi
+[ $# -gt 0 ] || { echo 'usage: xs [-d] [-k N] "<what you need>"' >&2; exit 64; }
+st=$(xerj status --prefix "$prefix" 2>&1)
+rc=$?
+if [ "$rc" = 2 ]; then
+  echo "XERJ node down"
+  exit 2
+fi
+idx=$(printf '%s\n' "$st" | sed -n 's/^root: *//p' | head -n 1)
+if [ "$idx" != "$root" ]; then
+  echo "prefix $prefix indexes another root: grep allowed"
+  exit 4
+fi
+verdict=$(printf '%s\n' "$st" | sed -n 's/^verdict: *//p' | head -n 1)
+echo "[xerj $prefix $verdict]"
+if [ "$def" = 1 ]; then
+  exec xerj def "$*" --prefix "$prefix"
+fi
+exec xerj search "$*" --prefix "$prefix" -k "$k"

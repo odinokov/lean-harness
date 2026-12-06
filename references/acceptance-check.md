@@ -49,7 +49,7 @@ Part 2, "Verify":
 - [ ] the quiet commands in the project CLAUDE.md (B1)
 - [ ] `bd ready` and `.beads/`
 - [ ] `graphify hook status` and `GRAPH_REPORT.md`
-- [ ] the block `# xerj-hook-start`, `xerj status` and `xerj search`
+- [ ] the block `# xerj-hook-start`, `xerj status` and `xerj search`; the log lines have a UTC timestamp, and a stop with `reason=stale-resume-plan` gets one `--fresh` retry
 - [ ] the prefix in the project CLAUDE.md
 - [ ] the vault folder, `permissions.additionalDirectories` and `bm project list`
 
