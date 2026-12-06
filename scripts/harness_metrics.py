@@ -211,56 +211,83 @@ class Parser:
         return i + 1
 
     def run(self):
-        text, i = self.text, 0
-        while i < len(text):
-            c = text[i]
-            two = text[i:i + 2]
-            if c in "'\"":
-                self.cur = self.cur or ""
-                i = self.quoted(i + 1, c)
-                continue
-            if text.startswith("$((", i):  # arithmetic, not a command
-                end = text.find("))", i)
-                self.cur = (self.cur or "") + "$ARITH"
-                i = len(text) if end < 0 else end + 2
-                continue
-            if two == "$(":
-                i = self.sub(i + 2, ")")
-                continue
-            if c == "`":
-                i = self.sub(i + 1, "`")
-                continue
-            if c == "\\" and text[i + 1:i + 2] == "\n":
-                i += 2  # line continuation
-                continue
-            if c == "\\" and i + 1 < len(text):
-                self.cur = (self.cur or "") + text[i + 1]
-                i += 2
-                continue
-            if c == "#" and self.cur is None:
-                i = text.find("\n", i)
-                i = len(text) if i < 0 else i
-                continue
-            if c == "&" and (text[i - 1:i] in "<>" and i > 0 or text[i + 1:i + 2] == ">"):
-                self.cur = (self.cur or "") + c  # 2>&1 and &>: a redirect, not a separator
-            elif c in " \t":
-                self.end_word()
-            elif two in ("||", "&&", "|&"):
-                self.end_command(pipe=two == "|&")
-                i += 1
-            elif c in ";\n&()":
-                self.end_command()
-            elif c == "|":
-                self.end_command(pipe=True)
-            else:
-                self.cur = (self.cur or "") + c
-            i += 1
+        i = 0
+        while i < len(self.text):
+            i = self.step(i)
         self.end_command()
         return self.out
+
+    def step(self, i):
+        """Read the token at i; return the index of the next one."""
+        c = self.text[i]
+        if c in "'\"":
+            self.cur = self.cur or ""
+            return self.quoted(i + 1, c)
+        for read in (self.expansion, self.escape):
+            nxt = read(i)
+            if nxt is not None:
+                return nxt
+        return self.operator(i)
+
+    def expansion(self, i):
+        """Read $((...)), $(...) or a backtick substitution at i; None when there is none."""
+        text = self.text
+        if text.startswith("$((", i):  # arithmetic, not a command
+            end = text.find("))", i)
+            self.cur = (self.cur or "") + "$ARITH"
+            return len(text) if end < 0 else end + 2
+        if text.startswith("$(", i):
+            return self.sub(i + 2, ")")
+        if text[i] == "`":
+            return self.sub(i + 1, "`")
+        return None
+
+    def escape(self, i):
+        """Read a backslash escape or a comment at i; None when there is none."""
+        text = self.text
+        if text[i] == "\\" and i + 1 < len(text):
+            if text[i + 1] != "\n":  # a backslash before a newline is a line continuation
+                self.cur = (self.cur or "") + text[i + 1]
+            return i + 2
+        if text[i] == "#" and self.cur is None:
+            end = text.find("\n", i)
+            return len(text) if end < 0 else end
+        return None
+
+    def is_redirect_amp(self, i):
+        """An & in 2>&1, >&, <& or &>: a redirect, not a separator."""
+        text = self.text
+        return text[i] == "&" and (text[i - 1:i] in "<>" and i > 0 or text[i + 1:i + 2] == ">")
+
+    def operator(self, i):
+        """Read a separator, a redirect or a plain character at i; return the next index."""
+        text = self.text
+        c, two = text[i], text[i:i + 2]
+        if self.is_redirect_amp(i):
+            self.cur = (self.cur or "") + c
+        elif c in " \t":
+            self.end_word()
+        elif two in ("||", "&&", "|&"):
+            self.end_command(pipe=two == "|&")
+            i += 1
+        elif c in ";\n&()":
+            self.end_command()
+        elif c == "|":
+            self.end_command(pipe=True)
+        else:
+            self.cur = (self.cur or "") + c
+        return i + 1
 
 
 def parse(text):
     return Parser(text).run()
+
+
+def skip_options(words, takes):
+    """Drop leading options; an option in takes also drops its value."""
+    while words and words[0].startswith("-"):
+        words = words[2:] if words[0] in takes else words[1:]
+    return words
 
 
 def strip_wrappers(words, is_filter):
@@ -270,10 +297,7 @@ def strip_wrappers(words, is_filter):
         if re.match(r"^\w+=", words[0]) or words[0] in KEYWORDS:
             words = words[1:]
         elif name in WRAPPERS:
-            takes = WRAPPERS[name]
-            words = words[1:]
-            while words and words[0].startswith("-"):
-                words = words[2:] if words[0] in takes else words[1:]
+            words = skip_options(words[1:], WRAPPERS[name])
             if name == "timeout" and words and DURATION.match(words[0]):
                 words = words[1:]
             is_filter = is_filter and name != "xargs"
@@ -302,20 +326,35 @@ def is_index_search(name, words):
     return name == "xerj" and first_arg(words, XERJ_VALUE_FLAGS) in ("search", "def")
 
 
+def shell_c_flag(words):
+    """Index of the first `-c` style flag that has a script after it, else None."""
+    return next((i for i, w in enumerate(words[1:-1], 1) if SHELL_C.match(w)), None)
+
+
+def is_git_grep(words):
+    """`git [-C dir] [-c k=v] [--opt] grep`."""
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if words[i] in ("-C", "-c") else 1
+    return words[i:i + 1] == ["grep"]
+
+
 def command_facts(words, is_filter, facts):
     words, is_filter = strip_wrappers(words, is_filter)
     if not words:
         return
     name = Path(words[0]).name
-    flag = next((i for i, w in enumerate(words[1:-1], 1) if SHELL_C.match(w)), None)
+    flag = shell_c_flag(words)
     if name in SHELLS and flag:
         for f, w in parse(words[flag + 1]):
             command_facts(w, f, facts)
-    elif name == "git":
-        rest, i = words, 1
-        while i < len(rest) and rest[i].startswith("-"):
-            i += 2 if rest[i] in ("-C", "-c") else 1
-        facts["greps"] += not is_filter and rest[i:i + 1] == ["grep"]
+    else:
+        plain_command_facts(name, words, is_filter, facts)
+
+
+def plain_command_facts(name, words, is_filter, facts):
+    if name == "git":
+        facts["greps"] += not is_filter and is_git_grep(words)
     elif name in GREP_WORDS:
         facts["greps"] += not is_filter
     elif is_index_search(name, words):
@@ -334,6 +373,20 @@ def bash_facts(cmd):
 
 # ---- scouts ---------------------------------------------------------------------------------
 
+def add_tool_use(run, block):
+    """Add the facts of one tool_use block of a scout transcript to run."""
+    inp = block.get("input") or {}
+    if block.get("name") == "Bash":
+        f = bash_facts(str(inp.get("command", "")))
+        run["greps"] += f.pop("greps")
+        for key, value in f.items():
+            run[key] = run[key] or value
+    elif block.get("name") in ("Grep", "Glob"):
+        run["greps"] += 1
+    elif block.get("name") == "Read" and "GRAPH_REPORT.md" in str(inp.get("file_path", "")):
+        run["graph_report"] = True
+
+
 def scout_run(path, window):
     """Facts of one subagent transcript, or None when its first record is out of range."""
     recs = list(read_jsonl(path))
@@ -343,16 +396,7 @@ def scout_run(path, window):
     run = {"greps": 0, "index_search": False, "graphify": False, "graph_report": False}
     for rec in recs:
         for block in tool_uses(rec):
-            inp = block.get("input") or {}
-            if block.get("name") == "Bash":
-                f = bash_facts(str(inp.get("command", "")))
-                run["greps"] += f.pop("greps")
-                for key, value in f.items():
-                    run[key] = run[key] or value
-            elif block.get("name") in ("Grep", "Glob"):
-                run["greps"] += 1
-            elif block.get("name") == "Read" and "GRAPH_REPORT.md" in str(inp.get("file_path", "")):
-                run["graph_report"] = True
+            add_tool_use(run, block)
     return run
 
 
@@ -504,6 +548,19 @@ def count_notification(text, m, st):
         m["notification_turns"] += 1
 
 
+def injection_kind(text, turn):
+    """notification or typed from the `Original user request` text, else from the turn."""
+    original = ORIGINAL_REQUEST.search(text)
+    if original:
+        return "notification" if original.group(1) else "typed"
+    return turn_kind(turn) if turn else "other"
+
+
+def is_prompt_hook(att, text):
+    return (att.get("type") == "hook_additional_context" and att.get("hookEvent") == "UserPromptSubmit"
+            and "PROMPT EVALUATION" in text)
+
+
 def count_attachment(rec, by_uuid, m, st):
     att = rec.get("attachment") or {}
     if att.get("type") == "queued_command":
@@ -511,8 +568,7 @@ def count_attachment(rec, by_uuid, m, st):
             count_notification(queued_notification(rec), m, st)
         return
     text = "\n".join(str(x) for x in att.get("content") or [])
-    if (att.get("type") != "hook_additional_context" or att.get("hookEvent") != "UserPromptSubmit"
-            or "PROMPT EVALUATION" not in text):
+    if not is_prompt_hook(att, text):
         return
     turn = hook_turn(rec, by_uuid)
     key = turn_key(turn) if turn else ("h", rec.get("uuid"))
@@ -520,11 +576,7 @@ def count_attachment(rec, by_uuid, m, st):
     if key in st["hooks"]:
         return
     st["hooks"].add(key)
-    original = ORIGINAL_REQUEST.search(text)
-    if original:
-        kind = "notification" if original.group(1) else "typed"
-    else:
-        kind = turn_kind(turn) if turn else "other"
+    kind = injection_kind(text, turn)
     m["prompt_improver_injections"] += 1
     if kind == "notification":
         m["injections_on_notification_turns"] += 1
