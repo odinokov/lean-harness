@@ -94,7 +94,7 @@ claude mcp add basic-memory -s user -e BASIC_MEMORY_NO_PROMOS=1 -- basic-memory 
 - Write the project name in lower case. A `_` becomes `-` too. A second `bm project add` with a name that folds to the same name exits with 1. Version 1.0.0 stores the name in lower case in `config.json`.
 - `bm project add` makes the first index: 37 seconds and about 750 MB of memory for 34 notes.
 - Make projects only with `bm project add` in the shell (Part 2). The tool `bm_project` is denied.
-- To remove a project, run `bm project remove "<project>-brain"`. Do not use `--delete-notes`: the notes stay in the vault.
+- To remove a project, run `bm project remove "<project>-brain"`. Do not use `--delete-notes`: the notes stay in the vault. This is true for a local project. In Basic Memory 1.0.0, removing a cloud project deletes its files from cloud storage: this guide uses local projects only.
 
 In Part 2, in each project:
 
