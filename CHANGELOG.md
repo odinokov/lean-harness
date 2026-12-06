@@ -52,7 +52,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix one XERJ outage policy in C2, `scout`, the user template and the README: node down means stop and ask (632ad33, 9684fa3).
 - Fix the branch follow-up line to reset a new worktree only when it holds no change, no ignored file and no commit (632ad33, d5f2a0d).
 - Fix the checks of the global ignore, the output limit, the phase 3 restart test and the README first-grep wording (632ad33).
-- Fix review notes: the trigger of rule 9, the `bd init` re-run, the `core.hooksPath` warning for Graphify, the Basic Memory config in the rule 10 backup, and the cloud caveat of `bm project remove` (946ee39, 16317f8, 0e6f29f, 8ac5df8, 45d81c8).
+- Fix review notes: the trigger of rule 9, the `bd init` re-run, the `core.hooksPath` warning for Graphify, the Basic Memory config in the rule 10 backup, and the cloud caveat of `bm project remove` (946ee39, 16317f8, 0e6f29f, 8ac5df8, 45d81c8, cad847f).
 
 ### Removed
 
