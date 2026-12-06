@@ -34,90 +34,141 @@ def strip_heredocs(cmd):
     return "\n".join(out)
 
 
+class Splitter:
+    """Split a shell command line into [(words, piped)]. piped: right side of a pipe."""
+
+    def __init__(self, cmd):
+        self.cmd, self.segs, self.words, self.word = cmd, [], [], None
+        self.piped, self.q = False, None
+
+    def end_word(self):
+        if self.word is not None:
+            self.words.append(self.word)
+            self.word = None
+
+    def end_seg(self, pipe=False):
+        self.end_word()
+        if self.words:
+            self.segs.append((self.words, self.piped))
+        self.words = []
+        self.piped = pipe
+
+    def add(self, text):
+        self.word = (self.word or "") + text
+
+    def run(self):
+        i = 0
+        while i < len(self.cmd):
+            i = self.step(i) + 1
+        self.end_seg()
+        return self.segs
+
+    def step(self, i):
+        """Read the character at i; return the index of the last character used."""
+        c = self.cmd[i]
+        if self.q:
+            return self.quoted(i)
+        if c in "'\"":
+            self.q = c
+            self.word = self.word or ""
+        elif c == "\\" and i + 1 < len(self.cmd):
+            self.add(self.cmd[i + 1])
+            i += 1
+        else:
+            i = self.operator(i)
+        return i
+
+    def quoted(self, i):
+        c = self.cmd[i]
+        if c == self.q:
+            self.q = None
+        elif c == "\\" and self.q == '"' and i + 1 < len(self.cmd):
+            i += 1
+            self.word += self.cmd[i]
+        else:
+            self.word += c
+        return i
+
+    def operator(self, i):
+        c = self.cmd[i]
+        if c in " \t":
+            self.end_word()
+        elif c in ";\n":
+            self.end_seg()
+        elif c == "|":
+            return self.pipe(i)
+        elif c == "&":
+            return self.amp(i)
+        elif c in "()`":
+            if c == "(" and self.word and self.word.endswith("$"):
+                self.word = self.word[:-1] or None
+            self.end_seg(pipe=self.piped)
+        else:
+            self.add(c)
+        return i
+
+    def pipe(self, i):
+        self.end_seg(pipe=True)
+        if self.cmd[i + 1 : i + 2] in ("|", "&"):
+            self.piped = self.cmd[i + 1] == "&"
+            i += 1
+        return i
+
+    def amp(self, i):
+        if self.cmd[i - 1 : i] in (">", "<") or self.cmd[i + 1 : i + 2] == ">":
+            self.add("&")
+            return i
+        self.end_seg()
+        return i + 1 if self.cmd[i + 1 : i + 2] == "&" else i
+
+
 def segments(cmd):
     """Return [(words, piped)] for a shell command line. piped: right side of a pipe."""
-    segs, words, word, piped, nxt = [], [], None, False, False
-    q = None
-    i = 0
+    return Splitter(cmd).run()
 
-    def end_word():
-        nonlocal word
-        if word is not None:
-            words.append(word)
-            word = None
 
-    def end_seg(pipe=False):
-        nonlocal words, piped, nxt
-        end_word()
-        if words:
-            segs.append((words, piped))
-        words = []
-        nxt = pipe
-        piped = nxt
-
-    while i < len(cmd):
-        c = cmd[i]
-        if q:
-            if c == q:
-                q = None
-            elif c == "\\" and q == '"' and i + 1 < len(cmd):
-                i += 1
-                word += cmd[i]
-            else:
-                word += c
-        elif c in "'\"":
-            q = c
-            word = word or ""
-        elif c == "\\" and i + 1 < len(cmd):
-            i += 1
-            word = (word or "") + cmd[i]
-        elif c in " \t":
-            end_word()
-        elif c in ";\n":
-            end_seg()
-        elif c == "|":
-            end_seg(pipe=True)
-            if cmd[i + 1 : i + 2] in ("|", "&"):
-                nxt = piped = cmd[i + 1] == "&"
-                i += 1
-        elif c == "&" and (cmd[i - 1 : i] in (">", "<") or cmd[i + 1 : i + 2] == ">"):
-            word = (word or "") + c
-        elif c == "&":
-            end_seg()
-            if cmd[i + 1 : i + 2] == "&":
-                i += 1
-        elif c in "()`":
-            if c == "(" and word and word.endswith("$"):
-                word = word[:-1] or None
-            end_seg(pipe=piped)
-        else:
-            word = (word or "") + c
-        i += 1
-    end_seg()
-    return segs
+def drop_wrapper(words):
+    """Drop the VAR=x, time, timeout N, nice, env, command or xargs [opts] at the front; None when there is none."""
+    w = words[0]
+    base = os.path.basename(w)
+    if re.match(r"[A-Za-z_]\w*=", w) or base in ("time", "command", "nice", "env"):
+        return words[3:] if base == "nice" and words[1:2] == ["-n"] else words[1:]
+    if base == "timeout":
+        words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[1:]
+        return words[1:]
+    if base == "xargs":
+        words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[2:] if words[0] in XARGS_ARG else words[1:]
+        return words
+    return None
 
 
 def unwrap(words):
     """Drop VAR=x, time, timeout N, nice, env, command and xargs [opts] from the front."""
     while words:
-        w = words[0]
-        base = os.path.basename(w)
-        if re.match(r"[A-Za-z_]\w*=", w) or base in ("time", "command", "nice", "env"):
-            words = words[1:]
-            if base == "nice" and words[:1] == ["-n"]:
-                words = words[2:]
-        elif base == "timeout":
-            words = words[1:]
-            while words and words[0].startswith("-"):
-                words = words[1:]
-            words = words[1:]
-        elif base == "xargs":
-            words = words[1:]
-            while words and words[0].startswith("-"):
-                words = words[2:] if words[0] in XARGS_ARG else words[1:]
-        else:
+        rest = drop_wrapper(words)
+        if rest is None:
             break
+        words = rest
     return words
+
+
+def is_index_use(name, rest):
+    return name == "xs" or (name == "xerj" and rest[:1] in (["search"], ["def"]))
+
+
+def shell_script(name, rest):
+    """The script of `bash -c script`, else None."""
+    if name in SHELLS and "-c" in rest and rest.index("-c") + 1 < len(rest):
+        return rest[rest.index("-c") + 1]
+    return None
+
+
+def is_search_grep(name, rest):
+    return name in SEARCH or (name == "git" and [w for w in rest if not w.startswith("-")][:1] == ["grep"])
 
 
 def classify(cmd):
@@ -128,14 +179,13 @@ def classify(cmd):
         if not words:
             continue
         name, rest = os.path.basename(words[0]), words[1:]
-        if name == "xs" or (name == "xerj" and rest[:1] in (["search"], ["def"])):
+        script = shell_script(name, rest)
+        if is_index_use(name, rest):
             used = True
-        elif name in SHELLS and "-c" in rest and rest.index("-c") + 1 < len(rest):
-            u, g = classify(rest[rest.index("-c") + 1])
+        elif script is not None:
+            u, g = classify(script)
             used, grep = used or u, grep or g
-        elif not piped and (
-            name in SEARCH or (name == "git" and [w for w in rest if not w.startswith("-")][:1] == ["grep"])
-        ):
+        elif not piped and is_search_grep(name, rest):
             grep = True
     return used, grep
 
