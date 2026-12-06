@@ -145,6 +145,6 @@ Write and Read tools, 2026-12-06 (incident): `brain-writer` wrote a note to a li
 
 Beads 1.3.4 (7ef2fd05e), 2026-12-07 (test, scratch folder with git): a second `bd init --stealth` on an existing `.beads/` printed "already initialized ... Aborting" and exited with 1. No file changed and the issue stayed. This is the source of the re-init clause in E2.
 
-Graphify 0.9.114, git 2.43.0, 2026-12-07 (test, scratch repository with `core.hooksPath` set to a folder outside `.git/`): `graphify hook install` refused that path, wrote the four hooks to `.git/hooks`, which git does not run, and left the other folder empty. `graphify hook uninstall` removed them and left no file. This is the source of the `core.hooksPath` sentence in C1.
+Graphify 0.9.114, git 2.43.0, 2026-12-07 (test, scratch repository with `core.hooksPath` set to a folder outside the repository): `graphify hook install` refused that path, wrote the four hooks to `.git/hooks`, which git does not run, and left the other folder empty. `graphify hook uninstall` removed them and left no file. A review test (same versions, 2026-12-07) with `core.hooksPath=.githooks` inside the repository: the hooks installed there and git ran them. This is the source of the `core.hooksPath` sentence in C1.
 
 `bm project remove --help` (Basic Memory 1.0.0), read 2026-12-07: "Removing a cloud project always deletes its files from cloud storage. They can be recovered only from a cloud snapshot (`bm cloud snapshot list`)." This is the source of the cloud caveat in F3.
