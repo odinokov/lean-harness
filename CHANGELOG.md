@@ -37,6 +37,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Change `xerj status` checks to pass `--prefix`, and replace the hook run time with measured values (9c10d99).
 - Change the README to match the guide and drop the token saving claim, because none is measured yet (4958d02, 884d937).
 - Split long functions in the scripts; behavior unchanged (4435af5, ed444d2, 8257aa0, ca0475d).
+- Reword the README routing line in `assets/claude-md.user.md` and the README table: the task asks for the list of changes before the edit (4bce308).
 
 ### Fixed
 
@@ -57,9 +58,13 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix the checks of the global ignore, the output limit, the phase 3 restart test and the README first-grep wording (632ad33).
 - Fix review notes: the trigger of rule 9, the `bd init` re-run, the `core.hooksPath` warning for Graphify, the Basic Memory config in the rule 10 backup, and the cloud caveat of `bm project remove` (946ee39, 16317f8, 0e6f29f, 8ac5df8, 45d81c8, cad847f, README ec2f439).
 - Correct tool facts to tests and docs, each with a `references/sources.md` line: when Claude Code reloads plugins, hooks and `env` (c7cb6da); the exit code 1 list, the `seq` count and the MarkItDown sentence in B1 and B3 (ba86fbe); the obsidian-second-brain 0.20.0 hook facts, `bd setup claude --stealth` (bd 1.3.4) and the handoff source (086255d); `graphify claude install`, the `~/.claude/CLAUDE.md` entry of `graphify install`, 25 `xerj mcp` tools and the tested Claude Code client (f8e73cb); review fixes for the validator tools, the user-level graphify entry and the estimate marks (7f42631); the Basic Memory server instruction and tool schema sizes as estimates, with a source line (a36fa7f, 74369cf).
+- Correct the research commands line in F1: the commands send query text to external services also without keys, and the key-less sources are named; add the source with its read date to `references/sources.md` (e96d73c).
 
 ### Removed
 
 - Remove graph query commands from the scout template and the guide (e187d03, 8c49fa9).
+- Remove the old-session cost paragraph from E3 (549a3bd).
+- Remove the login and CAPTCHA line from the `web-researcher` template (fa66b5a).
+- Remove rule 3 of `SETUP.md` (start and end each session with the setup log); rules 4 to 13 are now 3 to 12, and each reference to them is renumbered (3fd994f).
 
 [Unreleased]: https://github.com/odinokov/lean-harness/compare/0a31353...HEAD
