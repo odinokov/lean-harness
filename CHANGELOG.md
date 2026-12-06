@@ -44,7 +44,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix `scripts/harness_metrics.py` to accept only `YYYY-MM-DD` dates, count `xs` and `xs -d` (not `xs --prefix`) as index searches, and read `.claude/CLAUDE.md` for the index status. Fix `xs` to read `.claude/CLAUDE.md` (34b9a64).
 - Fix the hook log check to search for the edited word with a bounded wait, and not to re-run in the check (632ad33).
 - Fix Part 2 for `AGENTS.md`, for tools skipped at onboarding and for projects with the same folder name (632ad33, d5f2a0d).
-- Fix one XERJ outage policy in C2, `scout` and the user template: node down means stop and ask (632ad33).
+- Fix one XERJ outage policy in C2, `scout`, the user template and the README: node down means stop and ask (632ad33, 9684fa3).
 - Fix the branch follow-up line to reset a new worktree only when it holds no change, no ignored file and no commit (632ad33, d5f2a0d).
 - Fix the checks of the global ignore, the output limit, the phase 3 restart test and the README first-grep wording (632ad33).
 
