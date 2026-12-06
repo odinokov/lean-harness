@@ -40,12 +40,12 @@ Claude Code keeps large Bash output out of the context by itself (Claude Code do
 | Success | Up to about 30,000 characters. Above that: the path of a file in the session directory and a preview of up to 2,000 characters. Claude reads or searches the file when it needs more |
 | Failure | Up to about 10,000 characters. Above that: an excerpt of that size from the head and the tail, with no file |
 
-- Exit code 1 counts as a success only for `grep`, `rg`, `egrep`, `fgrep`, `find`, `diff`, `test`, `[`, `git diff` and `git grep`. Each other command that exits with 1 counts as a failure.
+- Exit code 1 counts as a valid result only for `grep`, `rg`, `egrep`, `fgrep`, `find`, `diff`, `test`, `[`, `git diff` and `git grep`. Each other command that exits with 1 counts as a failure, for example `cmp`, `pgrep` and `jq -e`.
 - `bashOutputMaxChars` (a setting, Claude Code 2.1.261 or later, up to 128,000) sets the inline limit of a successful command and the read-back window. `BASH_MAX_OUTPUT_LENGTH` (`env`, default 30,000, up to 150,000) sets only the read-back window. When `bashOutputMaxChars` is set, Claude Code ignores `BASH_MAX_OUTPUT_LENGTH`.
 - Keep the defaults. A higher limit puts more output into the context for the rest of the session. If phase 1 found a higher value in `~/.claude/settings.json` (`bashOutputMaxChars`, or `BASH_MAX_OUTPUT_LENGTH` in `env`), tell the user and recommend its removal. The user decides.
 - To use a large result more than one time, search the file with Grep or grep, or read parts of it with Read and its `offset` and `limit` parameters. If a summary is sufficient, give the file path to `log-digester`.
 - Logs, test runs, dumps and web pages go to subagents (section D). Their output stays in the context of the subagent. For one short command, a subagent costs more than the command, because the subagent loads its own prompt and tools. Run a short command in the main session, in its quiet form (B1).
-- Check: run `seq 1 20000` in Bash. Its output has 108,894 characters. The result must be a file path and a preview, not the numbers. If the numbers come inline, the limit is higher than the default. If a plugin or a hook changes Bash output (for example Context Mode), it catches this output, and this check shows its behavior, not that of Claude Code: not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log.
+- Check: run `seq 1 20000` in Bash. Its output has 108,894 characters (GNU coreutils seq 9.4). The result must be a file path and a preview, not the numbers. If the numbers come inline, the limit is higher than the default. If a plugin or a hook changes Bash output (for example Context Mode), it catches this output, and this check shows its behavior, not that of Claude Code: not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log.
 
 ## B3. MarkItDown: documents (item 7)
 
@@ -60,7 +60,7 @@ markitdown input.pdf -o .agent-out/md/input.md
 - Give the conversion to the `doc-converter` subagent (section D). It returns the path and the table of contents, not the text.
 - Then read only the necessary parts with Grep, or with Read and its `offset` and `limit` parameters.
 - If MarkItDown is already installed in another environment (for example conda) with the PDF and Office extras, keep it.
-- Install the CLI, not `markitdown-mcp`. The CLI adds nothing to the permanent context.
+- Install the CLI, not `markitdown-mcp`. The CLI and the `markitdown-mcp` server are separate packages. The guide uses the CLI. It is not an MCP server, so it adds no tool schema.
 - MarkItDown reads files and URLs with the permissions of the current process. Convert only files from the user or from the work directory.
 
 ## Why this guide does not use RTK and Context Mode
