@@ -59,6 +59,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix review notes: the trigger of rule 9, the `bd init` re-run, the `core.hooksPath` warning for Graphify, the Basic Memory config in the rule 10 backup, and the cloud caveat of `bm project remove` (946ee39, 16317f8, 0e6f29f, 8ac5df8, 45d81c8, cad847f, README ec2f439).
 - Correct tool facts to tests and docs, each with a `references/sources.md` line: when Claude Code reloads plugins, hooks and `env` (c7cb6da); the exit code 1 list, the `seq` count and the MarkItDown sentence in B1 and B3 (ba86fbe); the obsidian-second-brain 0.20.0 hook facts, `bd setup claude --stealth` (bd 1.3.4) and the handoff source (086255d); `graphify claude install`, the `~/.claude/CLAUDE.md` entry of `graphify install`, 25 `xerj mcp` tools and the tested Claude Code client (f8e73cb); review fixes for the validator tools, the user-level graphify entry and the estimate marks (7f42631); the Basic Memory server instruction and tool schema sizes as estimates, with a source line (a36fa7f, 74369cf).
 - Correct the research commands line in F1: the commands send query text to external services also without keys, and the key-less sources are named; add the source with its read date to `references/sources.md` (e96d73c).
+- Fix a hung `xerj status` that held the lock of the C2 hook block: `timeout 60` ends it, and the job then runs `autoindex`; tested with a stub (c5df293).
 
 ### Removed
 
