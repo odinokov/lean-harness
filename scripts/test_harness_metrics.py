@@ -1,6 +1,9 @@
 """Tests of harness_metrics.py on synthetic transcripts in a temp dir.
 Run from the repo root: python3 scripts/test_harness_metrics.py (exit 0 when all pass)."""
 
+import contextlib
+import datetime as dt
+import io
 import json
 import sys
 import tempfile
@@ -8,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness_metrics import bash_facts, collect  # noqa: E402
+from harness_metrics import ASKS_GREP, bash_facts, collect, parse_args  # noqa: E402
 
 DAY = "2026-12-01T10:00:00.000Z"
 
@@ -74,10 +77,10 @@ class MetricsTest(unittest.TestCase):
              "attachment": {"type": "queued_command"}},
             user("u3", "no hook"),
             hook("h3", "u3", text="something else"),
-            # the hook fires again after a tool result of turn P4: one turn, one injection
+            # the hook fires again after a tool result of the same turn: one turn, one injection
             user("u4", "typed again", promptId="P4"),
             hook("h4", "u4"),
-            user("r4", [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}], promptId="P4"),
+            user("r4", [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}], parentUuid="h4"),
             hook("h5", "r4"),
             # a hook on a tool result whose text names a notification as the original request
             user("r6", [{"type": "tool_result", "tool_use_id": "y", "content": "ok"}], promptId="P6"),
@@ -145,9 +148,117 @@ class MetricsTest(unittest.TestCase):
         ])
         scout(self.proj, "s1", "old", "scout", ["grep x ."], ts="2026-11-01T00:00:00Z")
         scout(self.proj, "s1", "new", "scout", ["grep x ."], ts="2026-12-02T12:00:00Z")
-        m = self.run_collect(since="2026-12-01", until="2026-12-02")
+        m = self.run_collect(since="2026-12-01", until="2026-12-02", tz=dt.timezone.utc)
         self.assertEqual(m["typed_prompts"], 2)
         self.assertEqual(m["scout_runs"]["runs"], 1)
+
+    def test_date_uses_the_zone(self):
+        write(self.proj / "s1.jsonl", [user("u1", "a", ts="2026-12-01T20:00:00Z")])  # 12-02 at +08:00
+        plus8 = dt.timezone(dt.timedelta(hours=8))
+        self.assertEqual(self.run_collect(since="2026-12-02", until="2026-12-02", tz=plus8)["typed_prompts"], 1)
+        self.assertEqual(self.run_collect(since="2026-12-01", until="2026-12-01", tz=plus8)["typed_prompts"], 0)
+
+    def test_no_timestamp_kept_without_filter(self):
+        rec = user("u1", "a")
+        del rec["timestamp"]
+        write(self.proj / "s1.jsonl", [rec])
+        self.assertEqual(self.run_collect()["typed_prompts"], 1)
+        self.assertEqual(self.run_collect(since="2026-12-01", tz=dt.timezone.utc)["typed_prompts"], 0)
+
+    def test_bad_dates_exit_2(self):
+        for argv in (["--since", "2026-1-5"], ["--until", "x"], ["--since", "2026-12-02", "--until", "2026-12-01"],
+                     ["--tz", "Nowhere/City"]):
+            with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(io.StringIO()):
+                parse_args(argv)
+            self.assertEqual(cm.exception.code, 2)
+        self.assertEqual(parse_args(["--since", "2026-12-01", "--tz", "UTC"]).since, "2026-12-01")
+
+    def test_subagent_file_with_same_id_counts_once(self):
+        scout(self.proj, "s1", "dup", "scout", ["grep x ."])
+        scout(self.proj, "s2", "dup", "scout", ["grep x ."])
+        self.assertEqual(self.run_collect()["scout_runs"]["runs"], 1)
+
+    def test_typed_prompt_rules(self):
+        write(self.proj / "s1.jsonl", [
+            user("u1", "plain"),
+            user("u2", '\n\n<pasted_content id="a">\ntext'),
+            user("u3", [{"type": "text", "text": "hello"}]),
+            user("u4", [{"type": "text", "text": "x"}, {"type": "image", "source": {}}]),
+            user("u5", "meta text", isMeta=True),
+            user("u6", "summary", isCompactSummary=True),
+            user("u7", "<local-command-caveat>x</local-command-caveat>"),
+            user("u8", "<command-name>/x</command-name>"),
+            user("u9", "<local-command-stdout>x</local-command-stdout>"),
+            user("u10", "<task-notification>x"),
+            user("u11", [{"type": "tool_result", "tool_use_id": "a", "content": "ok"}]),
+        ])
+        m = self.run_collect()
+        self.assertEqual(m["typed_prompts"], 3)
+        self.assertEqual(m["notification_turns"], 1)
+
+    def test_same_user_uuid_in_two_files_counts_once(self):
+        write(self.proj / "s1.jsonl", [user("u1", "a")])
+        write(self.proj / "s2.jsonl", [user("u1", "a"), user("u2", "b")])
+        self.assertEqual(self.run_collect()["typed_prompts"], 2)
+
+    def test_hooks_without_prompt_id_count_once_per_turn(self):
+        tr = [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}]
+        write(self.proj / "s1.jsonl", [
+            user("u1", "typed"), hook("h1", "u1"),
+            {**tool_use("a1", "Bash", {"command": "ls"}), "parentUuid": "h1"},
+            {**user("r1", tr), "parentUuid": "a1"}, hook("h2", "r1"),
+            hook("h3", "nowhere"),  # no resolvable turn
+            {"type": "attachment", "uuid": "q1", "timestamp": DAY,
+             "attachment": {"type": "queued_command", "prompt": "<task-notification>x"}},
+        ])
+        m = self.run_collect()
+        self.assertEqual(m["prompt_improver_injections"], 2)
+        self.assertEqual(m["hook_records_without_turn"], 1)
+        self.assertEqual(m["notification_turns_queued"], 1)
+
+    def test_failure_only_for_agent_tool_results(self):
+        write(self.proj / "s1.jsonl", [
+            tool_use("a1", "Agent", {"subagent_type": "implementer", "prompt": "x"}, tid="A"),
+            tool_use("a2", "Read", {"file_path": "/x"}, tid="R"),
+            user("r1", [{"type": "tool_result", "tool_use_id": "R", "content": "Failed to resolve base branch"}]),
+            user("r2", [{"type": "tool_result", "tool_use_id": "A", "content": "Failed to resolve base branch"}]),
+        ])
+        self.assertEqual(self.run_collect()["implementer_launch_failures"], 1)
+
+    def test_asks_grep_regex(self):
+        for text in ("use grep", "Do not grep", "run rg foo", "find . -name x", "run `find`", "find src/ for it"):
+            self.assertTrue(ASKS_GREP.search(text), text)
+        for text in ("find where Foo is defined", "Find the cause", "no search tools"):
+            self.assertFalse(ASKS_GREP.search(text), text)
+
+    def test_parser_pinned_behaviour(self):
+        def n(cmd):
+            return bash_facts(cmd)["greps"]
+
+        self.assertEqual(n("cat <<EOF\nfind the cause\ngrep is slow\nEOF"), 0)
+        self.assertEqual(n("git commit -m 'one\nfind two\ngrep three'"), 0)
+        self.assertEqual(n('echo "done; grep x"'), 0)
+        self.assertEqual(n("bash -c 'grep -rn x .'"), 1)
+        self.assertEqual(n("git ls-files | xargs grep foo"), 1)
+        self.assertEqual(n("xargs -I {} grep x {}"), 1)
+        self.assertEqual(n("echo $(grep x f)"), 1)
+        self.assertEqual(n("n=`grep -c x f`"), 1)
+        self.assertEqual(n("(grep x f)"), 1)
+        self.assertEqual(n("LC_ALL=C grep x f"), 1)
+        self.assertEqual(n("timeout 60 grep x f"), 1)
+        self.assertEqual(n("time nice -n 5 env A=1 sudo grep x f"), 1)
+        self.assertEqual(n("foo |& grep x"), 0)
+        self.assertEqual(n("git grep foo"), 1)
+        self.assertEqual(n("git -C d grep foo"), 1)
+        self.assertEqual(n("grep a f & grep b g"), 2)
+        self.assertEqual(n("grep a f 2>&1 | head"), 1)
+        self.assertEqual(n("ls | grep x; grep y z"), 1)
+        self.assertEqual(n("find . -exec grep x {} +"), 1)
+
+    def test_index_search_wrappers(self):
+        for cmd in ("timeout 60 xerj search q", "XERJ_X=1 xerj def Foo", "/usr/local/bin/xerj search q",
+                    "xerj --insecure search q --prefix ax", "bash -c 'xerj def A'"):
+            self.assertTrue(bash_facts(cmd)["index_search"], cmd)
 
 
 if __name__ == "__main__":
