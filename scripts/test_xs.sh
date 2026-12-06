@@ -44,6 +44,11 @@ out=$("$XS" --prefix); check "no prefix" 4 "no XERJ prefix for $R: grep allowed"
 printf 'XERJ prefix: `md`\n' > CLAUDE.md
 out=$("$XS" --prefix); check "CLAUDE.md prefix" 0 md $? "$out"
 
+out=$("$XS" -k 2>&1); check "-k without value" 64 usage $? "$out"
+printf 'XERJ prefix: `<prefix>`\n' > CLAUDE.md
+out=$("$XS" --prefix); check "placeholder prefix" 4 "no XERJ prefix" $? "$out"
+printf 'XERJ prefix: `md`\n' > CLAUDE.md
+
 # A linked worktree uses the main checkout.
 git worktree add -q "$T/wt" -b wtb && cd "$T/wt" || exit 1
 out=$("$XS" q); check "linked worktree" 0 "[xerj md fresh]" $? "$out"

@@ -8,12 +8,13 @@ omitClaudeMd: true
 maxTurns: 15
 hooks:
   PreToolUse:
-    - matcher: "Bash"
+    - matcher: "Bash|Grep|Glob"
       hooks:
         - type: command
-          command: "python3 ~/.claude/hooks/scout-first-grep.py"
+          command: "test -f ~/.claude/hooks/scout-first-grep.py && python3 ~/.claude/hooks/scout-first-grep.py || true"
+          timeout: 25
 ---
-Find the items that the task message specifies. Use `graphify query`.
+Find the items that the task message specifies. For structure, read `graphify-out/GRAPH_REPORT.md` first if it exists.
 For names, symbols and passages run `xs "<what you need>"` (or `xs -d <symbol>`) first. It finds the prefix itself, so the task message need not name it.
 Use grep only for exact text in files that `xs` or the graph pointed to, for paths outside the index, or when `xs` says grep allowed.
 If `xs` says "XERJ node down", stop and report that. Do not run `xerj feedback`.

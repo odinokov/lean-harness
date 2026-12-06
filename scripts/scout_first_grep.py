@@ -29,8 +29,8 @@ def strip_heredocs(cmd):
                 end = None
             continue
         out.append(line)
-        m = re.search(r"<<-?\s*(['\"]?)(\w+)\1", line)
-        if m:
+        m = re.search(r"(?<!<)<<(?!<)-?\s*(['\"]?)(\w+)\1", line)
+        if m and "((" not in line[: m.start()]:
             end = m.group(2)
     return "\n".join(out)
 
@@ -121,7 +121,7 @@ def unwrap(words):
     return words
 
 
-def classify(cmd, piped_ok=False):
+def classify(cmd):
     """Return (used_index, search_grep) for a command string."""
     used = grep = False
     for words, piped in segments(strip_heredocs(cmd)):
@@ -132,7 +132,7 @@ def classify(cmd, piped_ok=False):
         if name == "xs" or (name == "xerj" and rest[:1] in (["search"], ["def"])):
             used = True
         elif name in SHELLS and "-c" in rest and rest.index("-c") + 1 < len(rest):
-            u, g = classify(rest[rest.index("-c") + 1], piped)
+            u, g = classify(rest[rest.index("-c") + 1])
             used, grep = used or u, grep or g
         elif not piped and (
             name in SEARCH or (name == "git" and [w for w in rest if not w.startswith("-")][:1] == ["grep"])
@@ -159,7 +159,9 @@ def prefix_for(cwd):
 def main():
     try:
         data = json.load(sys.stdin)
-        cmd = data["tool_input"]["command"]
+        tool = data.get("tool_name")
+        # A Grep or Glob tool call is a search grep.
+        cmd = "grep" if tool in ("Grep", "Glob") else data["tool_input"]["command"]
         agent = re.sub(r"\W", "_", str(data.get("agent_id") or ""))
     except (ValueError, KeyError, TypeError):
         return

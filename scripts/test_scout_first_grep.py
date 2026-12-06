@@ -25,8 +25,9 @@ class Hook(unittest.TestCase):
         stub(self.bin / "xerj", 'exit "${STUB_STATUS:-0}"')
         self.env = {**os.environ, "HOME": str(self.tmp), "PATH": f"{self.bin}:{os.environ['PATH']}", "STUB_PREFIX": "ax"}
 
-    def run_hook(self, cmd, agent="a1", **env):
-        data = {"tool_input": {"command": cmd}, "agent_id": agent, "cwd": str(self.tmp)}
+    def run_hook(self, cmd, agent="a1", tool="Bash", **env):
+        data = {"tool_name": tool, "tool_input": {"command": cmd} if tool == "Bash" else {"pattern": "x"},
+                "agent_id": agent, "cwd": str(self.tmp)}
         r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(data), capture_output=True,
                            text=True, env={**self.env, **env})
         self.assertEqual(r.returncode, 0)
@@ -81,6 +82,22 @@ class Hook(unittest.TestCase):
 
     def test_other_command_allowed(self):
         self.assertIsNone(self.run_hook("ls -la"))
+
+    def test_grep_and_glob_tools_denied_first(self):
+        self.assertDenied(self.run_hook(None, tool="Grep"))
+        self.assertIsNone(self.run_hook(None, tool="Glob"))
+
+    def test_herestring_and_arithmetic_do_not_hide_grep(self):
+        self.assertDenied(self.run_hook("cat <<<word\ngrep x f", agent="h1"))
+        self.assertDenied(self.run_hook("echo $((1<<2))\ngrep x f", agent="h2"))
+
+    def test_agent_hook_fails_open_without_script(self):
+        text = (Path(__file__).parent.parent / "assets" / "agents" / "scout.md").read_text()
+        self.assertIn("Bash|Grep|Glob", text)
+        self.assertIn("timeout:", text)
+        cmd = [x for x in text.splitlines() if "command:" in x][0].split("command:", 1)[1].strip().strip('"')
+        r = subprocess.run(["sh", "-c", cmd], input="{}", capture_output=True, text=True, env=self.env)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
 
 
 if __name__ == "__main__":
