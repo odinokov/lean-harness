@@ -38,6 +38,12 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix the no-git path to skip Beads, because `bd init` runs `git init` itself (3faf5f5).
 - Fix `scripts/harness_metrics.py` to count queued notifications and interrupted prompts correctly (47b5371).
 - Fix the scout restore step, the XERJ service wording, the `PATH` remedy and the hook-log wait in the tests (22e6d0d, 76201b1).
+- Fix `scripts/harness_metrics.py` to accept only `YYYY-MM-DD` dates, count `xs` and `xs -d` (not `xs --prefix`) as index searches, and read `.claude/CLAUDE.md` for the index status. Fix `xs` to read `.claude/CLAUDE.md` (34b9a64).
+- Fix the hook log check to search for the edited word with a bounded wait, and not to re-run in the check (632ad33).
+- Fix Part 2 for `AGENTS.md`, for tools skipped at onboarding and for projects with the same folder name (632ad33).
+- Fix one XERJ outage policy in C2, `scout` and the user template: node down means stop and ask (632ad33).
+- Fix the branch follow-up line to reset a new worktree only when it holds no change and no commit (632ad33).
+- Fix the checks of the global ignore, the output limit, the phase 3 restart test and the README first-grep wording (632ad33).
 
 ### Removed
 
