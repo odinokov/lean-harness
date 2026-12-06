@@ -38,6 +38,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Fixed
 
+- Fix the vault path in `brain-writer`, `scout` and F3: Write and Read do not expand `$OBSIDIAN_VAULT_PATH`, so the agents read it with `printenv` and give the tools the absolute path (2ddefd3).
 - Fix `scripts/scout_first_grep.py`: a `command` that is not a string, a payload that is not a JSON object, or a `cwd` that is not a string no longer crashes the hook (a9be484, f935c1d).
 - Fix `md_budget.py`: it now counts `/CLAUDE.md` and `/CLAUDE.local.md` in the root directory (82d76dd).
 - Fix conflicts in SETUP.md and `references/`: scratch folder rule, always-loaded rules, Basic Memory routing line, report as last Check item, refused instruction file, git for `implementer`, memory name folding with a source, prefix before the index run, and the hook test (run directly, attributed by the root line, reindex after the undo) (f4ce4b7). A later commit names the phase 3 test writes in rule 12, lists the steps that fall away when the instruction file is declined, narrows the Basic Memory source, and logs the reindex verdict (a77757b).
