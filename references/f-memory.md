@@ -106,7 +106,7 @@ The MCP server:
 
 - After the installation, ask the user to start Claude Code again. `claude mcp list` then shows `basic-memory` as connected. The server needs 5 to 10 seconds to start.
 - Basic Memory 1.0.0 has 12 tools; 7 are read-only. Deny the 5 tools that are not read-only in `permissions.deny` of `~/.claude/settings.json`: `mcp__basic-memory__bm_write`, `mcp__basic-memory__bm_edit`, `mcp__basic-memory__bm_move`, `mcp__basic-memory__bm_delete` and `mcp__basic-memory__bm_project`. `brain-writer` is the only writer (section F1), and `bm_project` can make a project at the root of the vault.
-- Permanent weight: the server instructions and the tool names load in each session (tool search is on by default). This guide has no measured size. Ask the user to run `/context` and record the real number.
+- Permanent weight: the server instructions and the tool names load in each session (tool search is on by default). Estimates at 4 characters per token (Basic Memory 1.0.0, measured on 2026-11-23): about 480 tokens of server instructions (1,905 characters), and up to about 8,200 tokens of tool schemas if all of them load (32,801 characters). Ask the user to run `/context` and record the real number.
 - The server is one process for each session. It watches the folders of the projects that existed when it started: a new note in such a project is searchable in about 3 seconds with no manual index.
 - A running server searches a project that `bm project add` made later. Its watcher does not watch the new folder at once: the setting `watch_project_reload_interval` is 300 seconds. For a new note in the same session, run `bm project index "<project>-brain"`.
 - Do not add `basic-memory` to `deniedMcpServers` (section A2).
