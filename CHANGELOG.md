@@ -56,6 +56,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 - Fix the branch follow-up line to reset a new worktree only when it holds no change, no ignored file and no commit (632ad33, d5f2a0d).
 - Fix the checks of the global ignore, the output limit, the phase 3 restart test and the README first-grep wording (632ad33).
 - Fix review notes: the trigger of rule 9, the `bd init` re-run, the `core.hooksPath` warning for Graphify, the Basic Memory config in the rule 10 backup, and the cloud caveat of `bm project remove` (946ee39, 16317f8, 0e6f29f, 8ac5df8, 45d81c8, cad847f).
+- Correct tool facts to tests and docs, each with a `references/sources.md` line: when Claude Code reloads plugins, hooks and `env` (c7cb6da); the exit code 1 list, the `seq` count and the MarkItDown sentence in B1 and B3 (ba86fbe); the obsidian-second-brain 0.20.0 hook facts, `bd setup claude --stealth` (bd 1.3.4), the handoff source, and the removal of unmeasured Basic Memory token counts (086255d); `graphify claude install`, the `~/.claude/CLAUDE.md` entry of `graphify install`, 25 `xerj mcp` tools and the tested Claude Code client (f8e73cb).
 
 ### Removed
 
