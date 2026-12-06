@@ -17,18 +17,18 @@ One session does one task, or one group of independent tasks in parallel subagen
 6. Send the decisions of the plan to `brain-writer`.
 7. Stop the plan session. All necessary data is in files.
 8. Do each task in a new session. In that session, the orchestrator claims the task (`bd update <id> --claim`) and gives the full task text to `implementer`, which operates in an isolated worktree.
-9. You can do independent tasks at the same time. Start them as subagents of one session, because local Beads permits only one writer.
+9. You can do independent tasks at the same time. Start them as subagents of one session, because of the one writer (E2).
 10. After `implementer` replies, do these steps in sequence:
     - read the verification result in the reply and the output file in the worktree's `.agent-out/`, before you remove the worktree;
     - give the branch and the worktree path to `reviewer`;
     - if `reviewer` rejects the work, start `implementer` again with the findings, then give the branch and the worktree path to `reviewer` again. Repeat until `reviewer` approves;
     - in the worktree, merge the branch of the user into the worktree branch. If the merge has a conflict, abort it, give `implementer` the two branches to merge, then repeat from the review;
     - give the verification command and the worktree path to `test-runner`. If the verification fails, start `implementer` again with the failure, then repeat from the review;
-    - if the user gave no instruction to merge, ask for it. If the user refuses, keep the branch, send the decisions to `brain-writer` and stop: the task stays open (E3);
+    - if the user gave no instruction to merge, ask for it. If the user refuses, keep the branch, do step 6 and stop: the task stays open (E3);
     - if the branch of the user has a new commit since the verification (compare the commit ids), repeat from the merge into the worktree branch;
     - merge the worktree branch into the branch of the user. If the merge fails, stop and tell the user. Then remove the worktree;
     - run `bd close <id>`, only after a passed verification and this merge;
-    - send the decisions to `brain-writer`.
+    - do step 6 again for the decisions of this task.
 
 ## E2. Local Beads (item 13)
 
