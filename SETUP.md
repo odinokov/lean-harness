@@ -102,18 +102,7 @@ No installs in this phase.
         4. Move each MCP server that only one role uses into the `mcpServers` field of that subagent, unless rule 8 keeps it in place.
     8. Global gitignore: if `git config --global core.excludesFile` is empty, make the folder (`mkdir -p ~/.config/git`) and set it to `~/.config/git/ignore`. Add `.agent-out/`, `HANDOFF.md` and `.beads/` to the file that `core.excludesFile` names.
 - Verify: `python3 scripts/md_budget.py --project .` gives exit code 0 and shows `~/.claude/CLAUDE.md` with a maximum of 40 lines.
-- After restart:
-    - `seq 1 20000` in Bash gives a file path and a preview, not the numbers (B2; not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log).
-    - The user sends the prompt `fix the error`, and prompt-improver asks questions.
-    - `markitdown` converts a test PDF (the user gives it) into `.agent-out/md/`.
-    - `bd --version`, `graphify --help` and `xerj --version` operate.
-    - `command -v xs xerj` prints both paths.
-    - `xerj status --prefix <unused prefix>` does not exit with 2 (a running node with no index for that prefix exits 1 and prints `no autoindex run is recorded`; sources.md).
-    - With the service: `systemctl --user is-enabled xerj.service` (with the two `export` variables of C2) prints `enabled`, and, if the user agreed to linger, `loginctl show-user "$USER" -p Linger` prints `Linger=yes`.
-    - `permissions.allow` in `~/.claude/settings.json` holds `Bash(xs:*)` and `Bash(xs *)`.
-    - The user runs `/agents`: `doc-converter` is listed with no error.
-    - `/handoff` makes `HANDOFF.md` with five sections.
-    - In a git repository, give `implementer` this task: "Do not read files, do not start a skill, do not change files and do not commit. Quote rule 2 of your preloaded ponytail skill word for word, or reply none." Compare the reply with rule 2 of `~/.claude/skills/ponytail/SKILL.md` ("2. Already in this codebase ..."). They must match. If the reply is not "none", check in the reply or the transcript that it used no Read or Skill tool call.
+- After restart: ask the user to run `/model`, `/advisor` and `/mcp` (rule 5). The main model is opus and the advisor is fable, or they are the choice of the user that the setup log records. Only the approved servers are listed. `claude plugin list` shows as enabled only the plugins that this guide installs and the plugins that the user approved. `CLAUDE_CODE_SUBAGENT_MODEL` is set in `~/.claude/settings.json`. `git check-ignore -v .agent-out/x HANDOFF.md .beads/x` in a git repository matches all three. The user runs `/agents`: the six subagents are listed with no error. A test call of `scout` (message from `assets/delegation-message.txt`; goal "List every heading of `SETUP.md` with its line number."; output file `.agent-out/setup-test/headings.md`) returns a maximum of 10 lines and that path.
 
 ### Phase 2. Process, input compression and navigation
 
@@ -129,7 +118,18 @@ No installs in this phase.
     7. Graphify CLI (C1): install it with the command of C1. The skill and the graph are in Part 2.
     8. XERJ (C2). Without the install script, use the release tarball with its sha256. Set `XERJ_DISABLE_FEEDBACK=true` in `env`. `env` loads at the next session, so in this session give the variable inline to the install script and to each `xerj` command. If systemd user services work (phase 1, step 2), run the node as a user service and enable it (C2, "XERJ node as a service"). Ask the user before `loginctl enable-linger`. Without systemd user services, tell the user to start the node by hand at login with the command of C2 ("XERJ node as a service", last bullets), write "XERJ: no service, started by hand" in the log, and do not skip XERJ. The index is in Part 2.
     9. Restore in `scout` what phase 1, step 7 removed: the sentence about `GRAPH_REPORT.md`, the two lines that start with "For names, symbols" and "If `xs` says", the tags `[xerj]` and `[graph]` and the `hooks` block. Replace the line "Use grep for exact text in files." with the full line "Use grep only for ..." of the template. Install `xs` and the hook script with the two `install` commands of C2 ("Scout and the index"). Add `Bash(xs:*)` and `Bash(xs *)` to `permissions.allow` in `~/.claude/settings.json`: without them a session with default permissions refuses `xs`. Add the routing line for scout (`assets/claude-md.user.md`) to `~/.claude/CLAUDE.md`. In that line, keep the clause "without systemd the user starts it by hand" only when systemd user services do not work. Otherwise delete the clause.
-- After restart: `seq 1 20000` in Bash gives a file path and a preview, not the numbers (B2; not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log). The user sends the prompt `fix the error`, and prompt-improver asks questions. `markitdown` converts a test PDF (the user gives it) into `.agent-out/md/`. `bd --version`, `graphify --help` and `xerj --version` operate. `command -v xs xerj` prints both paths. `xerj status --prefix <unused prefix>` does not exit with 2 (a running node with no index for that prefix exits 1 and prints `no autoindex run is recorded`; sources.md). With the service: `systemctl --user is-enabled xerj.service` (with the two `export` variables of C2) prints `enabled`, and, if the user agreed to linger, `loginctl show-user "$USER" -p Linger` prints `Linger=yes`. `permissions.allow` in `~/.claude/settings.json` holds `Bash(xs:*)` and `Bash(xs *)`. The user runs `/agents`: `doc-converter` is listed with no error. `/handoff` makes `HANDOFF.md` with five sections. In a git repository, give `implementer` this task: "Do not read files, do not start a skill, do not change files and do not commit. Quote rule 2 of your preloaded ponytail skill word for word, or reply none." Compare the reply with rule 2 of `~/.claude/skills/ponytail/SKILL.md` ("2. Already in this codebase ..."). They must match. If the reply is not "none", check in the reply or the transcript that it used no Read or Skill tool call.
+- After restart:
+    - `seq 1 20000` in Bash gives a file path and a preview, not the numbers (B2; not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log).
+    - The user sends the prompt `fix the error`, and prompt-improver asks questions.
+    - `markitdown` converts a test PDF (the user gives it) into `.agent-out/md/`.
+    - `bd --version`, `graphify --help` and `xerj --version` operate.
+    - `command -v xs xerj` prints both paths.
+    - `xerj status --prefix <unused prefix>` does not exit with 2 (a running node with no index for that prefix exits 1 and prints `no autoindex run is recorded`; sources.md).
+    - With the service: `systemctl --user is-enabled xerj.service` (with the two `export` variables of C2) prints `enabled`, and, if the user agreed to linger, `loginctl show-user "$USER" -p Linger` prints `Linger=yes`.
+    - `permissions.allow` in `~/.claude/settings.json` holds `Bash(xs:*)` and `Bash(xs *)`.
+    - The user runs `/agents`: `doc-converter` is listed with no error.
+    - `/handoff` makes `HANDOFF.md` with five sections.
+    - In a git repository, give `implementer` this task: "Do not read files, do not start a skill, do not change files and do not commit. Quote rule 2 of your preloaded ponytail skill word for word, or reply none." Compare the reply with rule 2 of `~/.claude/skills/ponytail/SKILL.md` ("2. Already in this codebase ..."). They must match. If the reply is not "none", check in the reply or the transcript that it used no Read or Skill tool call.
 
 ### Phase 3. Memory
 
