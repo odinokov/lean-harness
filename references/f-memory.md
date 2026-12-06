@@ -34,9 +34,9 @@ These are the shell forms of the `/plugin` commands (rule 5).
 - In Part 2, add this folder to `permissions.additionalDirectories` in `.claude/settings.local.json` of the project. Then `brain-writer` can write notes without a permission question.
 - The plugin adds approximately 49 commands, hooks and an MCP server for the vault. After the installation, disable the parts that you do not use (section A2).
 - Permanent weight (version 0.20.0): 49 commands, none with `disable-model-invocation`, about 2,000 tokens per session (an estimate from the description text; measure with `/context`). This is above the criterion of 200 tokens. Tell the user before the approval.
-- SessionStart hook: about 80 tokens outside the vault. Inside the vault it also loads the vault `_CLAUDE.md`, up to 10,000 characters.
+- SessionStart hook (version 0.20.0): about 120 tokens outside the vault (483 characters with the default install path; the text holds the plugin root twice, so the size depends on the path). Inside the vault it also loads the vault `_CLAUDE.md`, up to 10,000 characters. Above that, it adds a pointer and does not load the file.
 - PostToolUse validator: only `.md` files inside `OBSIDIAN_VAULT_PATH`, and only for the Write and Edit tools (matcher `Write|Edit|MultiEdit|NotebookEdit|create_file`). A note that Bash writes, for example with a shell redirect, gets no check.
-- The recall hook and the background PostCompact agent are off by default. The PostCompact agent is inert unless `OBSIDIAN_BG_AGENT_ENABLED=1`.
+- The recall hook is off by default (version 0.20.0). It needs `OBSIDIAN_RECALL_ENABLED=1`. The PostCompact hook is registered, but its script exits unless `OBSIDIAN_BG_AGENT_ENABLED=1`, so the background agent is inert by default.
 - CAUTION: The PostCompact agent operates with `--dangerously-skip-permissions`. Do not set `OBSIDIAN_BG_AGENT_ENABLED=1` without the approval of the user.
 - MCP server name for `deniedMcpServers`: `plugin:obsidian-second-brain:vault`.
 - Research commands call external services (xAI, Perplexity, Gemini, YouTube, Whisper, Firecrawl) when their keys exist.
@@ -106,7 +106,7 @@ The MCP server:
 
 - After the installation, ask the user to start Claude Code again. `claude mcp list` then shows `basic-memory` as connected. The server needs 5 to 10 seconds to start.
 - Basic Memory 1.0.0 has 12 tools; 7 are read-only. Deny the 5 tools that are not read-only in `permissions.deny` of `~/.claude/settings.json`: `mcp__basic-memory__bm_write`, `mcp__basic-memory__bm_edit`, `mcp__basic-memory__bm_move`, `mcp__basic-memory__bm_delete` and `mcp__basic-memory__bm_project`. `brain-writer` is the only writer (section F1), and `bm_project` can make a project at the root of the vault.
-- Permanent weight: about 480 tokens of server instructions in each session, and up to about 8,200 tokens of tool schemas if all of them load (the raw size of the tool list). Ask the user to run `/context` and record the real number.
+- Permanent weight: the server instructions and the tool names load in each session (tool search is on by default). This guide has no measured size. Ask the user to run `/context` and record the real number.
 - The server is one process for each session. It watches the folders of the projects that existed when it started: a new note in such a project is searchable in about 3 seconds with no manual index.
 - A running server searches a project that `bm project add` made later. Its watcher does not watch the new folder at once: the setting `watch_project_reload_interval` is 300 seconds. For a new note in the same session, run `bm project index "<project>-brain"`.
 - Do not add `basic-memory` to `deniedMcpServers` (section A2).

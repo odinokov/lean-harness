@@ -17,7 +17,7 @@ Tool sources, read on 2026-11-21:
 - Graphify: https://pypi.org/project/graphifyy/
 - XERJ: https://github.com/xerj-org/xerj, https://xerj.org/get
 - XERJ licenses, read on 2026-11-24: https://github.com/xerj-org/xerj/blob/main/README.md and https://github.com/xerj-org/xerj/releases/tag/v1.0.0-rc.101 (the engine source is Apache-2.0; the Query-1 crates in release binaries since rc.101 are proprietary)
-- handoff: https://github.com/odinokov/handoff
+- handoff, read on 2026-12-07: https://github.com/odinokov/handoff (the installed skill folder has only README.md and SKILL.md, with no version or commit; `SKILL.md` lines 26-30 list the five sections of `HANDOFF.md`)
 - Beads: https://github.com/steveyegge/beads
 - prompt-improver: https://github.com/severity1/claude-code-prompt-improver
 - obsidian-second-brain: https://github.com/eugeniughelbur/obsidian-second-brain
@@ -46,6 +46,12 @@ Claude Code docs, [Tools reference](https://code.claude.com/docs/en/tools-refere
 GNU coreutils seq 9.4, 2026-12-07 (test): `seq 1 20000 | wc -c` printed `108894` (exit 0). This is the source of the check in B1.
 
 MarkItDown, [README](https://github.com/microsoft/markitdown), and [markitdown-mcp README](https://raw.githubusercontent.com/microsoft/markitdown/main/packages/markitdown-mcp/README.md), read on 2026-12-07 (the pages name no version): the README lists the `markitdown` command-line interface and the `markitdown-mcp` package as separate items; the MCP server "exposes one tool: `convert_to_markdown(uri)`". The CLI has no tool schema. The README does not state the context effect; that follows from the two facts. This is the source of the B3 sentence.
+
+obsidian-second-brain 0.20.0, read on 2026-12-07 (static count of the installed plugin, paths relative to the plugin root): `hooks/load_vault_context.py` lines 22-31 (`skill_root_block`) print a block of 483 characters with the default install path, about 120 tokens by the 4-characters rule; `CONTEXT_CAP = 10_000` at line 60, and `pointer_block` (lines 80-98) says the manual is not loaded above the cap; `hooks/hooks.json:16` has the PostToolUse matcher `Write|Edit|MultiEdit|NotebookEdit|create_file`; the recall hook is not in `hooks/hooks.json` and needs `OBSIDIAN_RECALL_ENABLED=1` (`hooks/obsidian-recall.py:68`, `hooks/recall.hook.example.json:20`); `hooks/hooks.json:26-28` registers PostCompact, and `hooks/obsidian-bg-agent.sh:44` exits unless `OBSIDIAN_BG_AGENT_ENABLED=1`. This is the source of the SessionStart, validator, recall and PostCompact lines of F1. The 120 tokens are not measured in a session.
+
+Basic Memory 1.0.0, 2026-12-07: the guide gives no token size of the server instructions or tool schemas, because no measurement is on record. The user reads the size with `/context` (F3).
+
+Beads 1.3.4 (7ef2fd05e), 2026-12-07 (test, scratch git repository): `bd init --stealth` and then `bd setup claude --stealth` (both exit 0) created `CLAUDE.md` with a Beads block of 54 lines between the BEGIN and END markers, and `.claude/settings.json` with the SessionStart hook `bd prime --stealth --hook-json`. Nothing was written to `~/.claude`. This is the source of the second bullet of E2.
 
 Basic Memory 1.0.0 tests, 2026-11-21 and 2026-11-22 (setup log): the first-run race of the new database and the MCP registration command of section F3.
 
