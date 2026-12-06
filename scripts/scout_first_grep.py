@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """PreToolUse hook for the scout agent: the first search grep is denied until the agent used the index.
 
-Segment splitting is implemented here: scripts/harness_metrics.py does not exist on this branch.
 shortcut: `$(...)` inside double quotes is not parsed, upgrade when scout needs it.
 """
 import json
