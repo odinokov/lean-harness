@@ -120,3 +120,5 @@ Basic Memory 1.0.0, 2026-12-06 (test): `bm project list --json` lists each proje
 Beads 1.3.4, 2026-12-06 (`bd dep add --help`): `bd dep add A B` means A depends on (is blocked by) B. The form is `bd dep add <blocked> <blocker>`. This is the source of the text in E2 and of the `.beads/PRIME.md` template.
 
 No git, 2026-12-06 (scratch folder with `CLAUDE.local.md` and no git): `xs --prefix` printed the prefix, because `scripts/xs` uses `$PWD` as the root when git fails. `prefix_for` of `scripts/scout_first_grep.py` called it and returned the prefix, so the scout hook denies the first grep with no git. Run from a subfolder, the root check fails.
+
+Beads 1.3.4, 2026-12-06 (measured): with the `.beads/PRIME.md` text of E2, `bd prime --stealth --hook-json | wc -c` gives 514 bytes. The file itself is 379 bytes. This is the source of the size in E2.
