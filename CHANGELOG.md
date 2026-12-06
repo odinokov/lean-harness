@@ -25,6 +25,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 ### Changed
 
 - Fix the guide for a declined project instruction file (`<project>` is read from the setup log), the "not testable now" check, the test files in the Scripts section and the source of the md_budget root directory (d36c518).
+- Fix the memory folder rule in `references/f-memory.md`: with a declined project instruction file, `<project>` is read from the setup log (b441ad8).
 - Change onboarding to stop on tracked changes and commit only the Markdown files it changes. Plan approval is the instruction to commit (rule 9) (e2a2286, 884d937).
 - Rewrite rules 6, 7, 9, 10 and 12. Add an approval gate, phase checks, a service check and an index timeout with retry (e2a2286).
 - Change the scout template to search the index first. Add follow-up, vault-write and prompt-improver lines to the templates (4e828be, 320ce3e).
