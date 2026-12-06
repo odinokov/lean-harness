@@ -33,8 +33,8 @@ graphifyy needs Python 3.11.5 or later. The CLI install alone does not change `~
 - The hook skips linked worktrees. A worktree gets no `graphify-out/` from it (tested).
 - The rebuild keeps the nodes with `_origin: "semantic"`, which the LLM skill made (tested). It does not refresh them. Only these nodes are shown to survive: a test rebuild dropped an injected node with `external: True` (the placeholders for unresolved imports). After a change of docs, ask the user to run the `/graphify .` skill again in a separate session.
 - Do not use `graphify check-update` as a signal: it printed nothing in tests (0.9.114).
-- `graphify claude install` adds a rule and a PreToolUse hook that tells you about the graph. Install it only if the user wants it.
-- Early versions added a skill entry to `~/.claude/CLAUDE.md`. After the installation, compare this file with its copy (rule 10) and remove unnecessary text.
+- `graphify claude install` (0.9.114, tested) writes a `## graphify` section of 10 lines to `CLAUDE.md`, a PreToolUse hook and a SessionStart hook to `.claude/settings.json`, in the project only. Install it only if the user wants it.
+- `graphify install` without `--project` adds a skill entry to `~/.claude/CLAUDE.md` (0.9.114, read from `install.py`). `graphify claude install` does not. After the installation, compare this file with its copy (rule 10) and remove unnecessary text.
 
 ## C2. XERJ: passage search (item 18)
 
@@ -61,8 +61,8 @@ xerj gain
 - Keep `--data-dir` out of the folders that you index. If you do not, the node makes an index of its own storage.
 - CAUTION: `--insecure` disables TLS and API keys. Use it only on the computer of one developer.
 - With systemd user services, the node is a service (next section) and nobody starts it by hand. Without them, the user starts it by hand at login (next section).
-- Use the CLI from Bash. The MCP mode (`xerj mcp`) has 21 tools. If it is necessary, connect it inline only to the `scout` subagent.
-- The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If the node is down (`xs` exit 2), stop and ask the user ("Node down" below). If `xs` exits 4, grep is allowed. If `xs` or `xerj` fails in another way, or finds nothing, and the node is up, tell the user and use Grep or grep in Bash.
+- Use the CLI from Bash. The MCP mode (`xerj mcp`) has 25 tools (v1.0.0-rc.105). If it is necessary, connect it inline only to the `scout` subagent.
+- The README lists Claude Code as a tested client (Claude Code 2.1.311, `xerj` v1.0.0-rc.100), and its tests use release candidate builds. If the node is down (`xs` exit 2), stop and ask the user ("Node down" below). If `xs` exits 4, grep is allowed. If `xs` or `xerj` fails in another way, or finds nothing, and the node is up, tell the user and use Grep or grep in Bash.
 - The external rerank function sends result text to a server of a different company. Do not enable it without the approval of the user.
 
 ### XERJ node as a service

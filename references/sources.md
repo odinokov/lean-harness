@@ -53,6 +53,12 @@ Basic Memory 1.0.0, 2026-12-07: the guide gives no token size of the server inst
 
 Beads 1.3.4 (7ef2fd05e), 2026-12-07 (test, scratch git repository): `bd init --stealth` and then `bd setup claude --stealth` (both exit 0) created `CLAUDE.md` with a Beads block of 54 lines between the BEGIN and END markers, and `.claude/settings.json` with the SessionStart hook `bd prime --stealth --hook-json`. Nothing was written to `~/.claude`. This is the source of the second bullet of E2.
 
+Graphify 0.9.114, 2026-12-07 (test, scratch git repository; source read in the installed package): `graphify claude install` (exit 0) wrote `CLAUDE.md` (10 lines, heading `## graphify`), and `.claude/settings.json` with PreToolUse hooks (matchers `Bash|Grep` and `Read|Glob`) and a SessionStart hook (matcher `compact`). Nothing was written to `~/.claude`. In `install.py` (`install`, lines 1113-1117), `graphify install` without `--project` registers the skill in `~/.claude/CLAUDE.md` (or in `CLAUDE_CONFIG_DIR`), and with `--project` in `.claude/CLAUDE.md`. This is the source of the C1 sentences.
+
+XERJ v1.0.0-rc.105, 2026-12-07 (test, `XERJ_NO_AUTOSTART=1`, `xerj mcp --no-autostart` with `initialize` and `tools/list` on stdin): the server listed 25 tools. This is the source of the tool count in C1.
+
+XERJ README, [Supported agents](https://raw.githubusercontent.com/xerj-org/xerj/main/README.md) (latest README commit e28c96a, 2026-11-28), read on 2026-12-07: "Claude Code 2.1.311 on Kali Linux against `xerj` v1.0.0-rc.100 registered `xerj mcp` with `claude mcp add` in the local, project and user scopes; `xerj_search` appeared in `/mcp` among that binary's 22 tools". The Claude Code row has the status `tested`. This is the source of the client sentence in C1.
+
 Basic Memory 1.0.0 tests, 2026-11-21 and 2026-11-22 (setup log): the first-run race of the new database and the MCP registration command of section F3.
 
 Basic Memory 1.0.0 tests, 2026-11-23 (uv 0.11.8, Python 3.12, a copy of 34 vault notes): the index and the search commands of section F3, the writes into notes with and without `permalink:`, the filter and the invalid YAML result, the sizes and times, the MCP server (12 tools, the read-only tools, the size of its text, the watcher, `bm_search` and `bm_read`), `bm project remove`, and the checksum check.
