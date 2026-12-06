@@ -104,6 +104,7 @@ loginctl enable-linger "$USER"     # only if the user agrees: the node then runs
 - `scripts/xs "<what you need>"` runs `xerj search` with the prefix of the repository. `xs -d <symbol>` runs `xerj def`. `xs --prefix` prints the prefix only.
 - `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, in the main checkout (also from a linked worktree).
 - `xs` exits 4 with "grep allowed" when there is no prefix or the prefix indexes another root. It exits 2 with "XERJ node down" and never starts a node.
+- Without git, `xs` uses the current folder as the root and reads the prefix from the instruction file there. In a subfolder without git it finds no instruction file, exits 4 at the prefix lookup and allows grep.
 - `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`, and every Grep or Glob tool call) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
 - Known gaps, left open on purpose: if the single `--fresh` retry fails, the files stay unindexed until a manual reindex (the next job sees `verdict: fresh`). The hook does not compare the root as `xs` does, so a prefix of another root costs one wasted deny. With two prefix lines in one file, `xs` takes the first. The hook parser differs from `harness_metrics.py` in edge cases (sudo, `timeout -s`, `sh -lc`), and all of them fail open. Each gap is rare and costs at most one extra step, so a fix is not worth more code.
 - Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
@@ -117,7 +118,7 @@ install -D -m 755 scripts/scout_first_grep.py ~/.claude/hooks/scout-first-grep.p
 
 ### XERJ index refresh from git hooks
 
-Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A repeat `xerj autoindex` run takes as long as the first one: two runs on a small repository took 85.6 s and 76.1 s with no new record to send (rc.104). Use the block below, so the refresh does not depend on Claude. Rules:
+Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A repeat `xerj autoindex` run takes about 2 s after one changed file (measured 2026-12-06) and about 80 s for a full index (two full runs on a small repository took 85.6 s and 76.1 s with no new record to send, rc.104). Use the block below, so the refresh does not depend on Claude. Rules:
 
 - It needs Linux util-linux (`setsid`, `flock`) and coreutils (`timeout`).
 - It skips linked worktrees, and it skips a `git checkout -- <file>` (the third argument of `post-checkout` is 0). All skip logic is in a subshell, so it does not end the hook file, and the blocks of other tools (graphify, Beads) still run.

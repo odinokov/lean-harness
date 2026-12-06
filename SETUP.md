@@ -102,7 +102,18 @@ No installs in this phase.
         4. Move each MCP server that only one role uses into the `mcpServers` field of that subagent, unless rule 8 keeps it in place.
     8. Global gitignore: if `git config --global core.excludesFile` is empty, make the folder (`mkdir -p ~/.config/git`) and set it to `~/.config/git/ignore`. Add `.agent-out/`, `HANDOFF.md` and `.beads/` to the file that `core.excludesFile` names.
 - Verify: `python3 scripts/md_budget.py --project .` gives exit code 0 and shows `~/.claude/CLAUDE.md` with a maximum of 40 lines.
-- After restart: ask the user to run `/model`, `/advisor` and `/mcp` (rule 5). The main model is opus and the advisor is fable, or they are the choice of the user that the setup log records. Only the approved servers are listed. `claude plugin list` shows as enabled only the plugins that this guide installs and the plugins that the user approved. `CLAUDE_CODE_SUBAGENT_MODEL` is set in `~/.claude/settings.json`. `git check-ignore -v .agent-out/x HANDOFF.md .beads/x` in a git repository matches all three. The user runs `/agents`: the six subagents are listed with no error. A test call of `scout` (message from `assets/delegation-message.txt`; goal "List every heading of `SETUP.md` with its line number."; output file `.agent-out/setup-test/headings.md`) returns a maximum of 10 lines and that path.
+- After restart:
+    - `seq 1 20000` in Bash gives a file path and a preview, not the numbers (B2; not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log).
+    - The user sends the prompt `fix the error`, and prompt-improver asks questions.
+    - `markitdown` converts a test PDF (the user gives it) into `.agent-out/md/`.
+    - `bd --version`, `graphify --help` and `xerj --version` operate.
+    - `command -v xs xerj` prints both paths.
+    - `xerj status --prefix <unused prefix>` does not exit with 2 (a running node with no index for that prefix exits 1 and prints `no autoindex run is recorded`; sources.md).
+    - With the service: `systemctl --user is-enabled xerj.service` (with the two `export` variables of C2) prints `enabled`, and, if the user agreed to linger, `loginctl show-user "$USER" -p Linger` prints `Linger=yes`.
+    - `permissions.allow` in `~/.claude/settings.json` holds `Bash(xs:*)` and `Bash(xs *)`.
+    - The user runs `/agents`: `doc-converter` is listed with no error.
+    - `/handoff` makes `HANDOFF.md` with five sections.
+    - In a git repository, give `implementer` this task: "Do not read files, do not start a skill, do not change files and do not commit. Quote rule 2 of your preloaded ponytail skill word for word, or reply none." Compare the reply with rule 2 of `~/.claude/skills/ponytail/SKILL.md` ("2. Already in this codebase ..."). They must match. If the reply is not "none", check in the reply or the transcript that it used no Read or Skill tool call.
 
 ### Phase 2. Process, input compression and navigation
 
@@ -158,13 +169,13 @@ If the setup log lists the project as onboarded, each step checks instead of run
 
 - Step 2: `.beads/` exists. Run `bd ready`, and check `.beads/PRIME.md` and the SessionStart hook.
 - Step 3: `graphify hook status` shows the hooks installed. Check the hooks and the graph.
-- Step 4: the prefix has an index. Run `xerj status`, and compare the installed hook block with the block of C2, because the installer skips a hook that holds the markers.
+- Step 4: the prefix has an index. Run `xerj status --prefix <prefix>`, and compare the installed hook block with the block of C2, because the installer skips a hook that holds the markers.
 - Step 5: the vault folder and the memory project exist. Check them.
 
 If the project is not a git repository, ask the user to choose:
 
 - `git init` and a baseline commit: do all steps.
-- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself, which would undo the choice of no git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes` and `.gitignore` commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` uses the current folder as the root when there is no git, so it reads the prefix from the instruction file there. Start every session in the project root. In a subfolder without git, `xs` finds no `CLAUDE.local.md` or `CLAUDE.md`, exits with code 4 at the prefix lookup, and allows grep. In Verify and After restart, skip the items marked (git).
+- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself, which would undo the choice of no git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes`, the `.gitignore` edit and its commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` uses the current folder as the root when there is no git, so it reads the prefix from the instruction file there. Start every session in the project root. In a subfolder without git, `xs` finds no `CLAUDE.local.md` or `CLAUDE.md`, exits with code 4 at the prefix lookup, and allows grep. In Verify and After restart, skip the items marked (git).
 
 Write the choice in the setup log.
 
@@ -174,13 +185,13 @@ Write the choice in the setup log.
 - Do. `<project>` is the folder name of the project root.
     1. A1 for the project: bring the project CLAUDE.md to the structure of `assets/claude-md.project.md`, with a maximum of 60 lines. Keep the commands and the invariants. Write the build, test and lint commands in their quiet forms (B1). Run the build and lint commands one time, and give the test command to `test-runner`. Do not copy the lines of `~/.claude/CLAUDE.md` into the project. Leave the line "XERJ prefix" out: step 4 adds it.
     2. Beads: `bd init --stealth`, then `bd setup claude --stealth`. Examine CLAUDE.md and `.claude/settings.json`. Remove the Beads block (E2). Write `.beads/PRIME.md` (E2).
-    3. Graphify: `graphify install --project`, then remove its CLAUDE.md text and, unless the user wants them, its Claude hooks (C1). Then run `graphify hook install` for the git hooks (C1). Add `graphify-out/` to `.gitignore`. Commit `.gitattributes` and only the lines that you added to `.gitignore` (C1), with a conventional commits message (the approval of the plan is the instruction). Run `graphify update .` (no LLM) to build the graph. For the LLM part, ask the user to start `/graphify .` in a separate session (C1).
+    3. Graphify: `graphify install --project`, then remove its CLAUDE.md text and, unless the user wants them, its Claude hooks (C1). Then run `graphify hook install` for the git hooks (C1). Add `graphify-out/` to `.gitignore` (skip this without git). Commit `.gitattributes` and only the lines that you added to `.gitignore` (C1), with a conventional commits message (the approval of the plan is the instruction). Run `graphify update .` (no LLM) to build the graph. For the LLM part, ask the user to start `/graphify .` in a separate session (C1).
     4. XERJ: choose a short `<prefix>` that no other project uses. Check the node with `xerj status --prefix <prefix>`. If it is down, stop and ask the user (C2). Preview with `xerj autoindex map . --prefix <prefix>`, then run `xerj autoindex . --prefix <prefix>` with a long timeout or in the background: a run can take longer than the Bash timeout of 120 s. Read its last line (`xerj-done ...`). Exit code 3 with `reason=completed-with-junk` is normal. After `reason=stale-resume-plan`, run the command again with `--fresh`. Install the hook block of C2 for the refresh. Tell the user about each hook that the installer skipped. Write the prefix in the "Done" column of the setup log and in the project instruction file (the line "XERJ prefix" of `assets/claude-md.project.md`).
     5. Vault: make `Projects/<project>/` in the vault and add it to `permissions.additionalDirectories` in `.claude/settings.local.json`. If the folder already has notes, run the note check of F3 first. Then run `bm project add "<project>-brain" "$OBSIDIAN_VAULT_PATH/Projects/<project>"` with the project name in lower case (F3). Notes that `brain-writer` writes in the same session need `bm project index "<project>-brain"` (F3).
     6. A2 for the local MCP servers of the project in `~/.claude.json` and for the servers in `.mcp.json` of the project (rule 7). If `.mcp.json` is tracked by git, do not edit it: other developers share it. Add the name of the server to `disabledMcpjsonServers` in `.claude/settings.local.json` (sources.md). If it is not tracked, run `claude mcp remove <name> -s project`. Write the add command of each removed server, or the name that you disabled, in the setup log.
 - Verify (the items marked (git) need git):
     - `python3 <guide>/scripts/md_budget.py --project .` gives exit code 0.
-    - The commands of the project instruction file are in their quiet forms (B1). Each form keeps the exit code of its command. To check, run the quiet form once with `false` in place of the test command. See a non-zero exit code. The build and lint commands operated in this session. `test-runner` ran the test command.
+    - The commands of the project instruction file are in their quiet forms (B1). Each form keeps the exit code of its command. To check, run the quiet form once with `false` in place of the test command. Expect a non-zero exit code. The build and lint commands operated in this session. `test-runner` ran the test command.
     - (git) `bd ready` operates and `git status --short` shows no file in `.beads/`.
     - (git) `graphify hook status` shows the four hooks `installed`.
     - `graphify-out/GRAPH_REPORT.md` exists. If the repository is empty, report "not applicable yet".

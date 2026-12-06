@@ -69,4 +69,4 @@ Part 2, "After restart":
 No list in SETUP.md:
 
 - [ ] The project instruction file has the commands and the invariants, and the procedures are in skills or docs
-- [ ] `graphify-out/` is in `.gitignore`
+- [ ] (git) `graphify-out/` is in `.gitignore`
