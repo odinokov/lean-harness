@@ -62,7 +62,7 @@ xerj gain
 - CAUTION: `--insecure` disables TLS and API keys. Use it only on the computer of one developer.
 - With systemd user services, the node is a service (next section) and nobody starts it by hand. Without them, the user starts it by hand at login (next section).
 - Use the CLI from Bash. The MCP mode (`xerj mcp`) has 21 tools. If it is necessary, connect it inline only to the `scout` subagent.
-- The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If XERJ fails, use Grep or grep in Bash, and tell the user.
+- The README shows Claude Code as a client that is not tested, and its tests use release candidate builds. If the node is down (`xs` exit 2), stop and ask the user ("Node down" below). If `xs` exits 4, grep is allowed. If `xs` or `xerj` fails in another way, or finds nothing, and the node is up, tell the user and use Grep or grep in Bash.
 - The external rerank function sends result text to a server of a different company. Do not enable it without the approval of the user.
 
 ### XERJ node as a service
@@ -102,10 +102,10 @@ loginctl enable-linger "$USER"     # only if the user agrees: the node then runs
 ### Scout and the index
 
 - `scripts/xs "<what you need>"` runs `xerj search` with the prefix of the repository. `xs -d <symbol>` runs `xerj def`. `xs --prefix` prints the prefix only.
-- `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, in the main checkout (also from a linked worktree).
+- `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, then `.claude/CLAUDE.md` (the files of `md_budget.py`), in the main checkout (also from a linked worktree).
 - `xs` exits 4 with "grep allowed" when there is no prefix or the prefix indexes another root. It exits 2 with "XERJ node down" and never starts a node.
 - Without git, `xs` uses the current folder as the root and reads the prefix from the instruction file there. In a subfolder without git it finds no instruction file, exits 4 at the prefix lookup and allows grep.
-- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`, and every Grep or Glob tool call) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
+- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`, and every Grep or Glob tool call) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix. That is the hook failing open, not permission for the agent to grep when the node is down.
 - Known gaps, left open on purpose: if the single `--fresh` retry fails, the files stay unindexed until a manual reindex (the next job sees `verdict: fresh`). The hook does not compare the root as `xs` does, so a prefix of another root costs one wasted deny. With two prefix lines in one file, `xs` takes the first. The hook parser differs from `harness_metrics.py` in edge cases (sudo, `timeout -s`, `sh -lc`), and all of them fail open. Each gap is rare and costs at most one extra step, so a fix is not worth more code.
 - Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
 

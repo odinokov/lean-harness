@@ -1,10 +1,10 @@
 # Check
 
-If the user refused a tool, or if you removed it (rule 11), write that result for the item. Such an item is complete.
+If the user refused a tool, or if you removed it (rule 11), write "not applicable: <status>" for the item. Such an item is complete.
 
 Each group of items starts with the name of a list in SETUP.md. That list has the test of each item in the group. Do the test again. An item under "No list in SETUP.md" is its own test.
 
-An item marked "(log)" needs a record in the setup log, not a new test. If the setup log has no record for it, the item is open. Report it. Write it in the setup log. Do not run the test in the check. Name the "After restart" list in SETUP.md that has the test.
+An item marked "(log)" needs a record in the setup log, not a new test. If the setup log has no record for it, the item is open. Report it. Write it in the setup log. Do not run the test in the check. Name the "After restart" or "Verify" list in SETUP.md that has the test.
 
 ## Part 1: environment
 
@@ -14,12 +14,12 @@ Phase 1, "After restart":
 - [ ] `claude plugin list`
 - [ ] `/model` and `/advisor`
 - [ ] `CLAUDE_CODE_SUBAGENT_MODEL`
-- [ ] `git check-ignore`
+- [ ] `git check-ignore` in a new repository outside `<guide>`, each match names the file of `core.excludesFile`
 - [ ] (log) `/agents` lists the six subagents with no error, and the test call of `scout`
 
 Phase 2, "After restart":
 
-- [ ] `seq 1 20000` gives a file path and a preview (B2); not applicable while a plugin or a hook that changes Bash output is enabled; write that in the log
+- [ ] `seq 1 20000` gives a file path and a preview (B2); not applicable while a plugin or a hook that changes Bash output is enabled, or while the user keeps a higher `bashOutputMaxChars` on purpose; write that in the log
 - [ ] `bd --version`, `graphify --help` and `xerj --version`
 - [ ] `command -v xs xerj`, `xerj status --prefix <unused prefix>` (not exit 2), the service (`is-enabled`, and linger if the user agreed) and the `xs` rules in `permissions.allow`
 - [ ] (log) prompt-improver
@@ -37,7 +37,7 @@ Phase 3, "After restart":
 
 No list in SETUP.md:
 
-- [ ] `env` in `~/.claude/settings.json` has no `bashOutputMaxChars` or `BASH_MAX_OUTPUT_LENGTH` that the user did not keep on purpose (B2)
+- [ ] `~/.claude/settings.json` has no top-level `bashOutputMaxChars` and no `BASH_MAX_OUTPUT_LENGTH` in `env` that the user did not keep on purpose (the setup log has the decision, B2)
 - [ ] `~/.claude/CLAUDE.md` has a maximum of 40 lines and no `@import`, and `~/.claude/rules/` has no rules without `paths`
 - [ ] Each line in `~/.claude/CLAUDE.md` and in the subagents names only installed tools, with the exception of rule 13
 - [ ] The ponytail skill: `sha256sum ~/.claude/skills/ponytail/SKILL.md` gives the pinned hash of D2, the file has no `disable-model-invocation`, `~/.claude/agents/implementer.md` has `skills` with `ponytail`, and `~/.claude/CLAUDE.md` has the ponytail line
@@ -55,7 +55,8 @@ In these items "the project CLAUDE.md" means the project instruction file of SET
 - [ ] (git) `bd ready` and `.beads/`
 - [ ] (git) `graphify hook status`
 - [ ] `GRAPH_REPORT.md`
-- [ ] (git) the block `# xerj-hook-start`, and the log test of the hook: the log lines have a UTC timestamp
+- [ ] (git) the block `# xerj-hook-start` in the four hooks
+- [ ] (git) (log) the hook log test passed (a new `xerj-done ok=true` line and a search that finds the edited word), or the log says "pending" or "not testable now"
 - [ ] `xerj status`, `xerj search`, and the last `xerj-done` line of the index run has no `stale-resume-plan`
 - [ ] the prefix in the project CLAUDE.md
 - [ ] the vault folder, `permissions.additionalDirectories` and `bm project list --json` (find `<project>-brain`)
