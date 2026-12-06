@@ -35,6 +35,8 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Fixed
 
+- Fix `md_budget.py`: it now counts `/CLAUDE.md` and `/CLAUDE.local.md` in the root directory (82d76dd).
+- Fix conflicts in SETUP.md and `references/`: scratch folder rule, always-loaded rules, Basic Memory routing line, report as last Check item, refused instruction file, git for `implementer`, memory name folding with a source, prefix before the index run, and the hook test (run directly, attributed by the root line, reindex after the undo) (f4ce4b7).
 - Fix the Beads dependency direction: the PRIME.md template and E2 now say `bd dep add <blocked> <blocker>` (2dda8c5).
 - Fix the no-git path to skip Beads, because `bd init` runs `git init` itself (3faf5f5).
 - Fix `scripts/harness_metrics.py` to count queued notifications and interrupted prompts correctly (47b5371).
