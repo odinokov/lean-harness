@@ -76,103 +76,141 @@ def is_pattern(value: str) -> bool:
     return bool(value) and value.lower() not in ("null", "~", "{}", "[]") and value[0] not in "*&!%@`{[" and ": " not in value
 
 
-def has_paths_field(path: Path) -> bool:
-    """True only for a closed header whose `paths` names a pattern; every other case counts as always loaded. A heuristic, not a YAML parser."""
+def strip_comment(text: str) -> str:
+    return re.sub(r"(^|\s)#.*$", "", text)
+
+
+def header_block(path: Path) -> list[str] | None:
+    """The lines between the opening and the closing `---` of a file, or None without a closed header."""
     lines = read_lines(path)
     if not lines or lines[0].strip() != "---":
-        return False
+        return None
     end = next((i for i, line in enumerate(lines[1:], start=1) if line.strip() == "---"), None)
-    if end is None:
-        return False
-    block = lines[1:end]
-    for number, line in enumerate(block):
-        match = re.match(r"^paths\s*:(.*)$", line)
-        if not match:
+    return None if end is None else lines[1:end]
+
+
+def join_flow_list(value: str, rest: list[str]) -> str | None:
+    """Join a `[` list that goes on in the next lines; None when it never closes."""
+    for more in rest:
+        value += " " + strip_comment(more).strip()
+        if "]" in more:
+            return value
+    return None
+
+
+def block_items(rest: list[str]) -> list[str]:
+    """The `- item` lines that follow a bare `paths:` key."""
+    items = []
+    for item in rest:
+        text = item.strip()
+        if not text or text.startswith("#"):
             continue
-        value = re.sub(r"(^|\s)#.*$", "", match.group(1)).strip()
-        if value.startswith("[") and "]" not in value:
-            for more in block[number + 1 :]:
-                value += " " + re.sub(r"(^|\s)#.*$", "", more).strip()
-                if "]" in more:
-                    break
-            else:
-                return False
-        if value.startswith("[") and value.endswith("]"):
-            items = [i for i in value[1:-1].split(",") if i.strip()]
-            return bool(items) and all(map(is_pattern, items))
-        if value:
-            return is_pattern(value)
-        items = []
-        for item in block[number + 1 :]:
-            text = item.strip()
-            if not text or text.startswith("#"):
-                continue
-            if not re.match(r"-(\s|$)", text):
-                break
-            items.append(re.sub(r"(^|\s)#.*$", "", text[1:]))
-        return bool(items) and all(map(is_pattern, items))
+        if not re.match(r"-(\s|$)", text):
+            break
+        items.append(strip_comment(text[1:]))
+    return items
+
+
+def all_patterns(items: list[str]) -> bool:
+    return bool(items) and all(map(is_pattern, items))
+
+
+def paths_value_ok(value: str, rest: list[str]) -> bool:
+    """value: the text after `paths:`; rest: the lines after that line."""
+    if value.startswith("[") and "]" not in value:
+        joined = join_flow_list(value, rest)
+        if joined is None:
+            return False
+        value = joined
+    if value.startswith("[") and value.endswith("]"):
+        return all_patterns([i for i in value[1:-1].split(",") if i.strip()])
+    if value:
+        return is_pattern(value)
+    return all_patterns(block_items(rest))
+
+
+def has_paths_field(path: Path) -> bool:
+    """True only for a closed header whose `paths` names a pattern; every other case counts as always loaded. A heuristic, not a YAML parser."""
+    block = header_block(path)
+    for number, line in enumerate(block or []):
+        match = re.match(r"^paths\s*:(.*)$", line)
+        if match:
+            return paths_value_ok(strip_comment(match.group(1)).strip(), block[number + 1 :])
     return False
 
 
-def collect(project: Path, home: Path) -> dict:
-    files = []  # each: path, role, lines
-    imports = []  # each: file, line, token
-    warnings = []
-    seen: set[Path] = set()
+class Collection:
+    """The always-loaded files found so far, with the imports and warnings met on the way."""
 
-    def add(path: Path, role: str, depth: int = 0) -> None:
+    def __init__(self, home: Path) -> None:
+        self.home = home
+        self.files: list[dict] = []  # each: path, role, lines
+        self.imports: list[dict] = []  # each: file, line, token
+        self.warnings: list[str] = []
+        self.seen: set[Path] = set()
+
+    def add(self, path: Path, role: str, depth: int = 0) -> None:
         resolved = path.resolve()
-        if resolved in seen or not path.is_file():
+        if resolved in self.seen or not path.is_file():
             return
-        seen.add(resolved)
-        files.append({"path": str(path), "role": role, "lines": len(read_lines(path))})
-        real, unresolved = find_imports(path, home)
+        self.seen.add(resolved)
+        self.files.append({"path": str(path), "role": role, "lines": len(read_lines(path))})
+        real, unresolved = find_imports(path, self.home)
         for number, token in unresolved:
-            warnings.append(f"{path}:{number}: '@{token}' looks like an import, but the file was not found")
+            self.warnings.append(f"{path}:{number}: '@{token}' looks like an import, but the file was not found")
         for number, token, target in real:
-            imports.append({"file": str(path), "line": number, "token": "@" + token})
+            self.imports.append({"file": str(path), "line": number, "token": "@" + token})
             if depth < MAX_IMPORT_DEPTH:
-                add(target, "imported", depth + 1)
+                self.add(target, "imported", depth + 1)
 
-    for candidate in (project / "CLAUDE.md", project / ".claude" / "CLAUDE.md", project / "CLAUDE.local.md"):
-        add(candidate, "project")
-    add(home / ".claude" / "CLAUDE.md", "user")
-    for parent in project.resolve().parents[:-1]:
-        for name in ("CLAUDE.md", "CLAUDE.local.md"):
-            add(parent / name, "parent directory")
 
-    rules_without_paths = []
+def rules_without_paths(project: Path, home: Path) -> list[Path]:
+    found = []
     for rules_dir in (project / ".claude" / "rules", home / ".claude" / "rules"):
-        if not rules_dir.is_dir():
-            continue
-        for rule in sorted(rules_dir.rglob("*.md")):
-            if not has_paths_field(rule):
-                rules_without_paths.append(str(rule))
-                add(rule, "rule without paths")
+        if rules_dir.is_dir():
+            found += [rule for rule in sorted(rules_dir.rglob("*.md")) if not has_paths_field(rule)]
+    return found
 
-    project_lines = sum(f["lines"] for f in files if f["role"] == "project")
-    user_lines = sum(f["lines"] for f in files if f["role"] == "user")
-    total_lines = sum(f["lines"] for f in files)
-    checks = [
+
+def budget_checks(found: Collection, rule_count: int) -> list[dict]:
+    def lines(role: str) -> int:
+        return sum(f["lines"] for f in found.files if f["role"] == role)
+
+    project_lines, user_lines = lines("project"), lines("user")
+    total_lines = sum(f["lines"] for f in found.files)
+    return [
         {"name": "project CLAUDE.md lines", "value": project_lines, "limit": LIMIT_PROJECT,
          "ok": project_lines <= LIMIT_PROJECT},
         {"name": "~/.claude/CLAUDE.md lines", "value": user_lines, "limit": LIMIT_USER,
          "ok": user_lines <= LIMIT_USER},
-        {"name": "rules without paths", "value": len(rules_without_paths), "limit": 0,
-         "ok": not rules_without_paths},
-        {"name": "@import lines", "value": len(imports), "limit": 0, "ok": not imports},
+        {"name": "rules without paths", "value": rule_count, "limit": 0, "ok": not rule_count},
+        {"name": "@import lines", "value": len(found.imports), "limit": 0, "ok": not found.imports},
         {"name": "all always-loaded lines", "value": total_lines, "limit": LIMIT_TOTAL,
          "ok": total_lines <= LIMIT_TOTAL},
     ]
-    if not any(f["role"] == "project" for f in files):
-        warnings.append(f"no CLAUDE.md found in {project}")
+
+
+def collect(project: Path, home: Path) -> dict:
+    found = Collection(home)
+    for candidate in (project / "CLAUDE.md", project / ".claude" / "CLAUDE.md", project / "CLAUDE.local.md"):
+        found.add(candidate, "project")
+    found.add(home / ".claude" / "CLAUDE.md", "user")
+    for parent in project.resolve().parents[:-1]:
+        for name in ("CLAUDE.md", "CLAUDE.local.md"):
+            found.add(parent / name, "parent directory")
+    rules = rules_without_paths(project, home)
+    for rule in rules:
+        found.add(rule, "rule without paths")
+    checks = budget_checks(found, len(rules))
+    if not any(f["role"] == "project" for f in found.files):
+        found.warnings.append(f"no CLAUDE.md found in {project}")
     return {
         "ok": all(c["ok"] for c in checks),
         "checks": checks,
-        "files": files,
-        "imports": imports,
-        "rules_without_paths": rules_without_paths,
-        "warnings": warnings,
+        "files": found.files,
+        "imports": found.imports,
+        "rules_without_paths": [str(r) for r in rules],
+        "warnings": found.warnings,
     }
 
 
