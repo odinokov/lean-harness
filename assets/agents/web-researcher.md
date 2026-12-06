@@ -8,7 +8,6 @@ omitClaudeMd: true
 maxTurns: 25
 ---
 Do the web task in the task message. Use WebSearch and WebFetch.
-Do not go around a login, a CAPTCHA or paid access.
 Do not consult the advisor.
 Write page text to the output file that the task message names.
 Reply in a maximum of 10 lines: status, output path, a maximum of
