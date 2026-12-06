@@ -8,8 +8,7 @@ omitClaudeMd: true
 maxTurns: 15
 ---
 You get a list of items and the project name `<project>` (the memory name that the
-orchestrator gives you: from the project instruction file, else the folder name). The project folder in the vault is
-`$OBSIDIAN_VAULT_PATH/Projects/<project>/`. If it does not exist, write
+orchestrator gives you: from the project instruction file, else the folder name). Run `printenv OBSIDIAN_VAULT_PATH` in Bash first. If it is empty, stop and report. Write, Read and Edit do not expand variables: give them the absolute path `<value>/Projects/<project>/`. If that folder does not exist, write
 nothing and report it.
 Each item has a type: fact | decision | rejected | contract.
 For each item, search the folder for an applicable note with grep and find

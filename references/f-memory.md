@@ -144,7 +144,7 @@ EOF
 - `project` is necessary. With no `project`, the tool returns an error.
 - The default mode is hybrid (words and meaning). `mode` "text" is for exact words. `mode` "semantic" is for a question in other words.
 - `note_types` ["decision"] limits the search to one note type.
-- A result line is `- <path in the project folder> | <title> | score <number>`. Read the note with the Read tool at `$OBSIDIAN_VAULT_PATH/Projects/<project>/<path>`.
+- A result line is `- <path in the project folder> | <title> | score <number>`. Run `printenv OBSIDIAN_VAULT_PATH` in Bash, then read the note with the Read tool at the absolute path `<value>/Projects/<project>/<path>`. The Read tool does not expand variables.
 - One search takes about 3 seconds.
 - If the tool is not available or fails, grep `$OBSIDIAN_VAULT_PATH/Projects/<project>/` and skip notes with `status: superseded`.
 
