@@ -39,7 +39,7 @@ These are the shell forms of the `/plugin` commands (rule 5).
 - The recall hook is off by default (version 0.20.0). It needs `OBSIDIAN_RECALL_ENABLED=1`. The PostCompact hook is registered, but its script exits unless `OBSIDIAN_BG_AGENT_ENABLED=1`, so the background agent is inert by default.
 - CAUTION: The PostCompact agent operates with `--dangerously-skip-permissions`. Do not set `OBSIDIAN_BG_AGENT_ENABLED=1` without the approval of the user.
 - MCP server name for `deniedMcpServers`: `plugin:obsidian-second-brain:vault`.
-- Research commands call external services (xAI, Perplexity, Gemini, YouTube, Whisper, Firecrawl) when their keys exist.
+- Research commands send query text to external services, also without keys (obsidian-second-brain 0.20.0). Without `PERPLEXITY_API_KEY`, `/research` and `/research-deep` use free key-less sources (Wikipedia, Hacker News, arXiv and others). `/youtube` gets transcripts without a key. xAI, Perplexity, Gemini, the YouTube Data API, OpenAI Whisper, Firecrawl, Tavily and Brave run only with their keys. Keenable runs only with `RESEARCH_KEENABLE=1`.
 
 Record these note types automatically:
 
