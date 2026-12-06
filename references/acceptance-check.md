@@ -1,6 +1,6 @@
 # Check
 
-If the user refused a tool, or if you removed it (rule 11), write "not applicable: <status>" for the item. Such an item is complete. The same holds if the log says that the user refused the project instruction file.
+If the user refused a tool, or if you removed it (rule 11), write "not applicable: <status>" for the item. Such an item is complete. If the log says that the user refused the project instruction file, write the same for these Part 2 items: `xs --prefix`, the quiet commands, the prefix in the project CLAUDE.md, the scout hook, and the project instruction file.
 
 Each group of items starts with the name of a list in SETUP.md. That list has the test of each item in the group. Do the test again. An item under "No list in SETUP.md" is its own test.
 
@@ -56,7 +56,7 @@ In these items "the project CLAUDE.md" means the project instruction file of SET
 - [ ] (git) `graphify hook status`
 - [ ] `GRAPH_REPORT.md`
 - [ ] (git) the block `# xerj-hook-start` in the four hooks
-- [ ] (git) (log) the hook log test passed (a new `xerj-done ok=true` line and a search that finds the edited word), or the log says "pending" or "not testable now", and the reindex after the undo gave `verdict: fresh`
+- [ ] (git) (log) the hook log test passed (a new `xerj-done ok=true` line and a search that finds the edited word), or the log says "pending" or "not testable now", and the log has the verdict of the reindex after the undo (`fresh`)
 - [ ] `xerj status`, `xerj search`, and the last `xerj-done` line of the index run has no `stale-resume-plan`
 - [ ] the prefix in the project CLAUDE.md
 - [ ] the vault folder, `permissions.additionalDirectories` and `bm project list --json` (find the lower-case `<project>-brain`)
