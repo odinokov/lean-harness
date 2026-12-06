@@ -11,9 +11,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness_metrics import ASKS_GREP, bash_facts, collect, parse_args  # noqa: E402
+from harness_metrics import ASKS_GREP, bash_facts, collect, main, parse_args  # noqa: E402
 
 DAY = "2026-12-01T10:00:00.000Z"
+FAIL = "Failed to resolve base branch"
 
 
 def user(uuid, content, ts=DAY, **kw):
@@ -98,8 +99,8 @@ class MetricsTest(unittest.TestCase):
             tool_use("a3", "Agent", {"subagent_type": "scout", "prompt": "locate x, prefix `ax`"}, tid="T3"),
             tool_use("a4", "Task", {"subagent_type": "scout", "prompt": "grep for foo"}, tid="T4"),
             tool_use("a5", "Agent", {"subagent_type": "implementer", "prompt": "do"}, tid="T5"),
-            user("r1", [{"type": "tool_result", "tool_use_id": "T5", "content": "Failed to resolve base branch"}]),
-            user("r2", [{"type": "tool_result", "tool_use_id": "T5",
+            user("r1", [{"type": "tool_result", "tool_use_id": "T5", "is_error": True, "content": "Failed to resolve base branch"}]),
+            user("r2", [{"type": "tool_result", "tool_use_id": "T5", "is_error": True,
                          "content": [{"type": "text", "text": "Failed to resolve base branch"}]}]),
         ])
         m = self.run_collect()
@@ -214,16 +215,83 @@ class MetricsTest(unittest.TestCase):
         m = self.run_collect()
         self.assertEqual(m["prompt_improver_injections"], 2)
         self.assertEqual(m["hook_records_without_turn"], 1)
-        self.assertEqual(m["notification_turns_queued"], 1)
+        self.assertEqual(m["notification_turns"], 1)
 
     def test_failure_only_for_agent_tool_results(self):
+        def fail(uuid, tid, **kw):
+            return user(uuid, [{"type": "tool_result", "tool_use_id": tid, "content": FAIL, **kw}])
+
         write(self.proj / "s1.jsonl", [
             tool_use("a1", "Agent", {"subagent_type": "implementer", "prompt": "x"}, tid="A"),
             tool_use("a2", "Read", {"file_path": "/x"}, tid="R"),
-            user("r1", [{"type": "tool_result", "tool_use_id": "R", "content": "Failed to resolve base branch"}]),
-            user("r2", [{"type": "tool_result", "tool_use_id": "A", "content": "Failed to resolve base branch"}]),
+            tool_use("a3", "Agent", {"subagent_type": "scout", "prompt": "x"}, tid="S"),
+            fail("r1", "R", is_error=True),  # not an Agent call
+            fail("r2", "S", is_error=True),  # not an implementer
+            fail("r3", "A"),  # a report that quotes the phrase, no error flag
+            fail("r4", "A", is_error=True),
         ])
         self.assertEqual(self.run_collect()["implementer_launch_failures"], 1)
+
+    def test_queued_notifications_are_their_own_turns(self):
+        def queued(uuid, parent, text):
+            return {"type": "attachment", "uuid": uuid, "parentUuid": parent, "timestamp": DAY,
+                    "attachment": {"type": "queued_command", "prompt": text}}
+
+        n1, n2 = "<task-notification>\n<task-id>t1</task-id>", "<task-notification>\n<task-id>t1</task-id> again"
+        write(self.proj / "s1.jsonl", [
+            user("u1", "typed"), hook("h1", "u1"),
+            queued("q1", "h1", n1), hook("h2", "q1"), hook("h2b", "q1"),  # the same turn twice
+            queued("q2", "h2", n2), hook("h3", "q2"),  # same task id, other text
+            user("u2", n1, parentUuid="h3"),  # the user record of a notification already seen
+        ])
+        m = self.run_collect()
+        self.assertEqual(m["prompt_improver_injections"], 3)
+        self.assertEqual(m["injections_on_notification_turns"], 2)
+        self.assertEqual(m["injections_on_typed_prompts"], 1)
+        self.assertEqual(m["notification_turns"], 2)
+
+    def test_interrupted_prompts_are_not_typed(self):
+        write(self.proj / "s1.jsonl", [
+            user("u1", "[Request interrupted by user]"),
+            user("u2", [{"type": "text", "text": "[Request interrupted by user for tool use]"}]),
+            user("u3", "real"),
+        ])
+        self.assertEqual(self.run_collect()["typed_prompts"], 1)
+
+    def test_shell_keywords_and_shells(self):
+        def n(cmd):
+            return bash_facts(cmd)["greps"]
+
+        self.assertEqual(n("for f in a b; do grep y $f; done"), 1)
+        self.assertEqual(n("if grep -q x f; then rg y; else find . ; fi"), 3)
+        self.assertEqual(n("while read l; do rg x; done"), 1)
+        self.assertEqual(n("! grep x f"), 1)
+        self.assertEqual(n("{ grep x f; }"), 1)
+        self.assertEqual(n("bash -lc 'grep x .'"), 1)
+        self.assertEqual(n("echo $((1 << 2)); grep x f"), 1)
+        self.assertEqual(n("grep x <<< 'find me'"), 1)
+        self.assertTrue(bash_facts("xerj --prefix ax search q")["index_search"])
+        self.assertFalse(bash_facts("xerj --prefix search status")["index_search"])
+
+    def test_scout_run_without_first_timestamp(self):
+        f = self.proj / "s1" / "subagents" / "agent-a.jsonl"
+        first = tool_use("g0", "Grep", {"pattern": "x"})
+        del first["timestamp"]
+        write(f, [first, tool_use("g1", "Read", {"file_path": "/r/GRAPH_REPORT.md"})])
+        f.with_suffix(".meta.json").write_text(json.dumps({"agentType": "scout"}))
+        m = self.run_collect(since="2026-12-01", until="2026-12-01", tz=dt.timezone.utc)["scout_runs"]
+        self.assertEqual((m["runs"], m["greps_mean"], m["runs_reading_graph_report"]), (1, 1.0, 1))
+
+    def test_main_json(self):
+        write(self.proj / "s1.jsonl", [user("u1", "typed")])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(["--projects-dir", str(self.root), "--json", "--tz", "UTC", "--since", "2026-12-01"])
+        self.assertEqual(json.loads(out.getvalue())["typed_prompts"], 1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(["--projects-dir", str(self.root), "--tz", "UTC"])
+        self.assertRegex(out.getvalue(), r"typed_prompts\s+1\n")
 
     def test_asks_grep_regex(self):
         for text in ("use grep", "Do not grep", "run rg foo", "find . -name x", "run `find`", "find src/ for it"):

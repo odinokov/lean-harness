@@ -5,7 +5,7 @@ Usage: python3 scripts/harness_metrics.py [--since YYYY-MM-DD] [--until YYYY-MM-
 --since and --until are inclusive. A record is in range by the date of its `timestamp` in the time zone
 --tz (an IANA name; default: the machine's local zone). A bad date or since > until exits with code 2.
 Without a date filter every record counts, also one without a timestamp. A scout run is in range when
-its first record is, and then all its tool calls count (a run that crosses midnight lands on its start
+its first record that has a timestamp is, and then all its tool calls count (a run that crosses midnight lands on its start
 day); the main-session metrics use the timestamp of each record, so the records of one turn can fall
 on both sides of a boundary.
 
@@ -33,37 +33,39 @@ Records and fields used:
 Metrics (all main-session, deduped by uuid or tool_use id):
 1. typed_prompts: user records that are not isMeta and not isCompactSummary and whose content is
    - a string that does not start with "<", or starts with "<pasted_content", or
-   - a non-empty list of text blocks only (a tool_result or image block makes it no prompt).
+   - a non-empty list of text blocks only (a tool_result or image block makes it no prompt),
+   and the text does not start with "[Request interrupted".
    Command caveats and command outputs (start with "<local-command", "<command-") and task
    notifications are not typed prompts.
-2. notification_turns: user records whose content starts with "<task-notification>". Also
-   notification_turns_queued: queued_command attachments that start with it (once per uuid).
+2. notification_turns: notifications that start with "<task-notification>", as a user record or as a
+   queued_command attachment, once per exact notification text (task ids repeat, so not the id).
 3. prompt_improver_injections: UserPromptSubmit hook contexts that contain "PROMPT EVALUATION", counted
    once per turn. The hook also fires after tool results, so the turn is found by walking the parentUuid
    chain up to the first user record that is a real prompt (not a tool_result, not isMeta, not a
-   compact summary); the key is the uuid of that record. A hook with no such record counts once per
-   hook record and is also counted in hook_records_without_turn. The kind comes from the hook text
+   compact summary) or the first queued_command notification attachment. The key of a turn is its
+   uuid; a notification, as user record or attachment, is keyed by its exact text. A hook with no
+   such turn counts once per hook record and is also counted in hook_records_without_turn. The kind comes from the hook text
    `Original user request: "...`: starting with <task-notification> is a notification turn, else a
-   typed prompt; without that text the turn record decides. injections_on_notification_turns can exceed
-   notification_turns, because a notification can arrive as a queued_command attachment (see 2).
+   typed prompt; without that text the turn decides.
 4. improver_skill_runs: tool_use blocks named Skill whose input.skill contains "prompt-improver".
 5. scout_runs: subagent files with agentType "scout". Per run:
    - index search: a command whose first word (after wrappers) is xerj, with search or def as its first
-     argument that is not a flag. The path of xerj may be absolute.
+     argument that is not a flag or the value of --prefix, --host, --url, --port or --index. The path of xerj may be absolute.
    - search grep: a command that is grep, rg, ugrep or find, or `git grep`, and is not the right side of
      a pipe (`|` or `|&`), plus every Grep or Glob tool call.
    - graphify: `graphify query|path|explain`.
    - GRAPH_REPORT.md read: a Read of a path with GRAPH_REPORT.md, or a Bash command that names it.
    Bash parsing: heredoc bodies are dropped; quotes keep a multi-line string in one word; commands split
    on ; && || & | |& newline and ( ); $(...), backticks and `bash|sh|zsh -c '...'` are parsed as
-   commands of their own; leading VAR=x, time, timeout N, nice, env, command, sudo, nohup, exec and
-   xargs are stripped (a command after xargs is a search, also on the right of a pipe).
+   commands of their own (also `bash -lc`); leading VAR=x, shell keywords (do, then, else, elif, if,
+   while, until, !, {, }), time, timeout N, nice, env, command, sudo, nohup, exec and xargs are stripped (a command after xargs is a search, also on the right of a pipe).
 6. scout_messages: Agent or Task tool_use with subagent_type "scout": total, share whose prompt names a
    prefix (`--prefix`, or the word prefix followed by a code-quoted word), share whose prompt asks for
    grep: the word grep, rg or ugrep anywhere (also a forbidding mention), or `find` as a command (a
    path, a dash option or backticks after it; the plain verb "find" does not count).
 7. implementer_launch_failures: tool_result blocks with the text "Failed to resolve base branch" that
-   answer an Agent or Task tool_use (by tool_use_id), once per tool_use_id.
+   have is_error true and answer an Agent or Task tool_use with subagent_type implementer (by
+   tool_use_id), once per tool_use_id.
 8. stale indexes (--xerj, --tools-dir): `xerj status --prefix P` for each prefix named in
    <tools-dir>/*/CLAUDE.md and CLAUDE.local.md; reports the `verdict:` line. Skipped without xerj.
 """
@@ -82,17 +84,21 @@ from zoneinfo import ZoneInfo
 NOTIFICATION = "<task-notification>"
 GREP_WORDS = {"grep", "rg", "ugrep", "find"}
 SHELLS = {"bash", "sh", "zsh"}
+XERJ_VALUE_FLAGS = ("--prefix", "--host", "--url", "--port", "--index")
 # wrapper -> options that take a value
 WRAPPERS = {"time": (), "command": (), "nohup": (), "exec": (), "env": ("-u",), "sudo": ("-u", "-g"),
             "nice": ("-n",), "timeout": ("-s", "-k"), "xargs": ("-I", "-n", "-P", "-L", "-d", "-E", "-s")}
 PREFIX_NAMED = re.compile(r"--prefix|\bprefix\b[^`\n]{0,30}`[\w.-]+`", re.I)
 ORIGINAL_REQUEST = re.compile(r'Original user request: "(<task-notification>)?')
 ASKS_GREP = re.compile(r"\b(grep|rg|ugrep)\b|`find\b|\bfind\s+(?:[./~]|-\w|[\w.-]+/)", re.I)
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1")
+HEREDOC = re.compile(r"<<-?\s*(?:(['\"])([^'\"]+)\1|([A-Za-z_][\w.-]*))")
+ARITHMETIC = re.compile(r"\$\(\([^)]*\)\)")
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}"}
+SHELL_C = re.compile(r"^-[a-z]*c[a-z]*$")
 DURATION = re.compile(r"^\d+(\.\d+)?[smhd]?$")
 PREFIX_DECL = re.compile(r"XERJ prefix:\s*`([\w.-]+)`|index prefix is\s*`([\w.-]+)`", re.I)
 FAIL_TEXT = "Failed to resolve base branch"
-COUNTERS = ("typed_prompts", "notification_turns", "notification_turns_queued", "prompt_improver_injections",
+COUNTERS = ("typed_prompts", "notification_turns", "prompt_improver_injections",
             "injections_on_notification_turns", "injections_on_typed_prompts", "hook_records_without_turn",
             "improver_skill_runs", "scout_messages", "scout_messages_with_prefix",
             "scout_messages_asking_grep", "implementer_launch_failures")
@@ -137,14 +143,14 @@ def tool_uses(rec):
 # ---- Bash command parsing -------------------------------------------------------------------
 
 def strip_heredocs(cmd):
-    lines, out, ends = cmd.split("\n"), [], []
+    lines, out, ends = ARITHMETIC.sub("$ARITH", cmd).split("\n"), [], []
     for line in lines:
         if ends:
             if line.strip() == ends[0]:
                 ends.pop(0)
             continue
         out.append(line)
-        ends = [m.group(2) for m in HEREDOC.finditer(line) if not line[:m.start()].endswith("<")]
+        ends = [m.group(2) or m.group(3) for m in HEREDOC.finditer(line) if not line[:m.start()].endswith("<")]
     return "\n".join(out)
 
 
@@ -212,6 +218,11 @@ class Parser:
                 self.cur = self.cur or ""
                 i = self.quoted(i + 1, c)
                 continue
+            if text.startswith("$((", i):  # arithmetic, not a command
+                end = text.find("))", i)
+                self.cur = (self.cur or "") + "$ARITH"
+                i = len(text) if end < 0 else end + 2
+                continue
             if two == "$(":
                 i = self.sub(i + 2, ")")
                 continue
@@ -255,7 +266,7 @@ def strip_wrappers(words, is_filter):
     """Drop leading VAR=x and wrapper commands. Returns (words, is_filter); xargs makes a search."""
     while words:
         name = Path(words[0]).name
-        if re.match(r"^\w+=", words[0]):
+        if re.match(r"^\w+=", words[0]) or words[0] in KEYWORDS:
             words = words[1:]
         elif name in WRAPPERS:
             takes = WRAPPERS[name]
@@ -270,8 +281,17 @@ def strip_wrappers(words, is_filter):
     return words, is_filter
 
 
-def first_arg(words):
-    return next((w for w in words[1:] if not w.startswith("-")), None)
+def first_arg(words, value_flags=()):
+    """First argument that is not a flag and not the value of a flag in value_flags."""
+    skip = False
+    for w in words[1:]:
+        if skip:
+            skip = False
+        elif w.startswith("-"):
+            skip = w in value_flags
+        else:
+            return w
+    return None
 
 
 def command_facts(words, is_filter, facts):
@@ -279,8 +299,9 @@ def command_facts(words, is_filter, facts):
     if not words:
         return
     name = Path(words[0]).name
-    if name in SHELLS and "-c" in words[1:-1]:
-        for f, w in parse(words[words.index("-c") + 1]):
+    flag = next((i for i, w in enumerate(words[1:-1], 1) if SHELL_C.match(w)), None)
+    if name in SHELLS and flag:
+        for f, w in parse(words[flag + 1]):
             command_facts(w, f, facts)
     elif name == "git":
         rest, i = words, 1
@@ -289,7 +310,7 @@ def command_facts(words, is_filter, facts):
         facts["greps"] += not is_filter and rest[i:i + 1] == ["grep"]
     elif name in GREP_WORDS:
         facts["greps"] += not is_filter
-    elif name == "xerj" and first_arg(words) in ("search", "def"):
+    elif name == "xerj" and first_arg(words, XERJ_VALUE_FLAGS) in ("search", "def"):
         facts["index_search"] = True
     elif name == "graphify" and first_arg(words) in ("query", "path", "explain"):
         facts["graphify"] = True
@@ -308,7 +329,8 @@ def bash_facts(cmd):
 def scout_run(path, window):
     """Facts of one subagent transcript, or None when its first record is out of range."""
     recs = list(read_jsonl(path))
-    if not recs or not in_range(recs[0], *window):
+    start = next((r for r in recs if r.get("timestamp")), recs[0]) if recs else None
+    if start is None or not in_range(start, *window):
         return None
     run = {"greps": 0, "index_search": False, "graphify": False, "graph_report": False}
     for rec in recs:
@@ -368,15 +390,26 @@ def prompt_text(rec):
     if rec.get("isMeta") or rec.get("isCompactSummary"):
         return None
     content = rec.get("message", {}).get("content")
-    if isinstance(content, str):
-        return content
     blocks = content if isinstance(content, list) else []
-    if blocks and all(isinstance(b, dict) and b.get("type") == "text" for b in blocks):
-        return "\n".join(str(b.get("text", "")) for b in blocks)
-    return None
+    if isinstance(content, str):
+        text = content
+    elif blocks and all(isinstance(b, dict) and b.get("type") == "text" for b in blocks):
+        text = "\n".join(str(b.get("text", "")) for b in blocks)
+    else:
+        return None
+    return None if text.lstrip().startswith("[Request interrupted") else text
+
+
+def queued_notification(rec):
+    """Text of a queued_command notification attachment, else None."""
+    att = rec.get("attachment") if rec.get("type") == "attachment" else None
+    prompt = str((att or {}).get("prompt", "")).strip() if (att or {}).get("type") == "queued_command" else ""
+    return prompt if prompt.startswith(NOTIFICATION) else None
 
 
 def turn_kind(rec):
+    if queued_notification(rec):
+        return "notification"
     text = prompt_text(rec)
     if text is None:
         return "other"
@@ -387,27 +420,35 @@ def turn_kind(rec):
 
 
 def hook_turn(att, by_uuid):
-    """The user record that began the turn of an attachment, or None."""
+    """The record that began the turn of an attachment (a prompt or a queued notification), or None."""
     cur, hops = att, 0
     while hops < 100000:
         cur = by_uuid.get(cur.get("parentUuid"))
         if cur is None:
             return None
-        if cur.get("type") == "user" and prompt_text(cur) is not None:
+        if queued_notification(cur) or (cur.get("type") == "user" and prompt_text(cur) is not None):
             return cur
         hops += 1
     return None
 
 
+def turn_key(turn):
+    """A notification is keyed by its exact text, whether a user record or a queued attachment."""
+    if turn_kind(turn) == "notification":
+        return ("n", queued_notification(turn) or prompt_text(turn).strip())
+    return ("u", turn.get("uuid"))
+
+
 def collect(projects_dir, since=None, until=None, tz=None):
     projects_dir = Path(projects_dir)
     window = (since, until, tz)
-    st = {"users": set(), "hooks": set(), "tools": set(), "fails": set(), "queued": set()}
+    st = {"users": set(), "hooks": set(), "tools": set(), "fails": set(), "notes": set()}
     m = dict.fromkeys(COUNTERS, 0)
     for path in sorted(projects_dir.glob("*/*.jsonl")):
         recs = [r for r in read_jsonl(path) if r.get("type") in ("user", "assistant", "attachment")]
         by_uuid = {r["uuid"]: r for r in recs if r.get("uuid")}
-        agent_ids = {b.get("id") for r in recs for b in tool_uses(r) if b.get("name") in ("Agent", "Task")}
+        agent_ids = {b.get("id"): (b.get("input") or {}).get("subagent_type")
+                     for r in recs for b in tool_uses(r) if b.get("name") in ("Agent", "Task")}
         for rec in recs:
             if not rec.get("isSidechain") and in_range(rec, *window):
                 count_record(rec, by_uuid, agent_ids, m, st)
@@ -439,29 +480,34 @@ def count_user(rec, agent_ids, m, st):
     if kind == "typed":
         m["typed_prompts"] += 1
     elif kind == "notification":
-        m["notification_turns"] += 1
+        count_notification(prompt_text(rec).strip(), m, st)
     content = rec.get("message", {}).get("content")
     for block in content if isinstance(content, list) else []:
         tid = block.get("tool_use_id") if isinstance(block, dict) else None
-        if (tid in agent_ids and tid not in st["fails"] and block.get("type") == "tool_result"
-                and FAIL_TEXT in json.dumps(block.get("content"))):
+        if (agent_ids.get(tid) == "implementer" and tid not in st["fails"] and block.get("is_error") is True
+                and block.get("type") == "tool_result" and FAIL_TEXT in json.dumps(block.get("content"))):
             st["fails"].add(tid)
             m["implementer_launch_failures"] += 1
+
+
+def count_notification(text, m, st):
+    if text not in st["notes"]:
+        st["notes"].add(text)
+        m["notification_turns"] += 1
 
 
 def count_attachment(rec, by_uuid, m, st):
     att = rec.get("attachment") or {}
     if att.get("type") == "queued_command":
-        if str(att.get("prompt", "")).lstrip().startswith(NOTIFICATION) and rec.get("uuid") not in st["queued"]:
-            st["queued"].add(rec.get("uuid"))
-            m["notification_turns_queued"] += 1
+        if queued_notification(rec):
+            count_notification(queued_notification(rec), m, st)
         return
     text = "\n".join(str(x) for x in att.get("content") or [])
     if (att.get("type") != "hook_additional_context" or att.get("hookEvent") != "UserPromptSubmit"
             or "PROMPT EVALUATION" not in text):
         return
     turn = hook_turn(rec, by_uuid)
-    key = turn.get("uuid") if turn else rec.get("uuid")
+    key = turn_key(turn) if turn else ("h", rec.get("uuid"))
     m["hook_records_without_turn"] += turn is None
     if key in st["hooks"]:
         return
