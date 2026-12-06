@@ -25,6 +25,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Changed
 
+- Cut duplicates in E1, the E1 nudge table and `assets/delegation-message.txt`: one brain-writer step, one one-writer reason, merged nudge rows, a pointer to D2 for the Explore ban (feb6526, 0aca9e0, c3f7d4c).
 - Fix the guide for a declined project instruction file (`<project>` is read from the setup log), the "not testable now" check, the test files in the Scripts section and the source of the md_budget root directory (d36c518).
 - Fix the memory folder rule in `references/f-memory.md`: with a declined project instruction file, `<project>` is read from the setup log, else it is the folder name of the project root, and a duplicate folder name needs a unique name (b441ad8, b0e815e).
 - Run the `/memory` check of SETUP.md Part 2 only when the project instruction file was made or changed (197f701).
