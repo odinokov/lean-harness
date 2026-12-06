@@ -195,7 +195,7 @@ def collect(project: Path, home: Path) -> dict:
     for candidate in (project / "CLAUDE.md", project / ".claude" / "CLAUDE.md", project / "CLAUDE.local.md"):
         found.add(candidate, "project")
     found.add(home / ".claude" / "CLAUDE.md", "user")
-    for parent in project.resolve().parents[:-1]:
+    for parent in project.resolve().parents:
         for name in ("CLAUDE.md", "CLAUDE.local.md"):
             found.add(parent / name, "parent directory")
     rules = rules_without_paths(project, home)

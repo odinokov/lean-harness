@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from md_budget import has_paths_field  # noqa: E402
+from md_budget import collect, has_paths_field  # noqa: E402
 
 
 def rule(*lines: str) -> str:
@@ -57,8 +57,24 @@ CASES = [
 ]
 
 
+def root_file_counts() -> bool:
+    """A /CLAUDE.md above the project counts: the root directory is a parent too. Fakes the file, since a test cannot write in /."""
+    root = Path("/CLAUDE.md")
+    real_is_file, real_read_text = Path.is_file, Path.read_text
+    Path.is_file = lambda self: True if self == root else real_is_file(self)
+    Path.read_text = lambda self, *a, **k: "x\n" * 101 if self == root else real_read_text(self, *a, **k)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            return any(f["path"] == str(root) for f in collect(Path(tmp), Path(tmp))["files"])
+    finally:
+        Path.is_file, Path.read_text = real_is_file, real_read_text
+
+
 def main() -> int:
     failed = 0
+    if not root_file_counts():
+        failed += 1
+        print("FAIL /CLAUDE.md in the root directory is not counted")
     with tempfile.TemporaryDirectory() as tmp:
         for name, text, expected in CASES:
             path = Path(tmp) / "rule.md"
@@ -67,7 +83,7 @@ def main() -> int:
             if got != expected:
                 failed += 1
                 print(f"FAIL {name}: expected {expected}, got {got}")
-    print(f"{len(CASES) - failed} of {len(CASES)} cases passed")
+    print(f"{len(CASES) + 1 - failed} of {len(CASES) + 1} cases passed")
     return 1 if failed else 0
 
 
