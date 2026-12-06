@@ -103,6 +103,21 @@ class Hook(unittest.TestCase):
         self.assertFalse((self.tmp / ".cache").exists())
         self.assertDenied(self.run_hook("grep -rn foo src", agent="m1"))
 
+    def test_non_string_fields_do_not_crash(self):
+        for i, v in enumerate((None, 5, [1], {"a": 1}, True, "a\0b")):
+            for field in ("agent_id", "tool_name", "cwd", "command"):
+                d = {"tool_name": "Grep", "agent_id": f"f{i}{field}", "cwd": str(self.tmp)}
+                if field == "command":
+                    d.update(tool_name="Bash", tool_input={"command": v})
+                else:
+                    d[field] = v
+                r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(d), capture_output=True, text=True, env=self.env)
+                self.assertEqual((r.returncode, r.stderr), (0, ""), d)
+        # a bad cwd counts as no cwd: the first grep is still denied
+        d = {"tool_name": "Grep", "agent_id": "cw", "cwd": 5}
+        r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(d), capture_output=True, text=True, env=self.env)
+        self.assertDenied(json.loads(r.stdout))
+
     def test_agent_hook_fails_open_without_script(self):
         text = (Path(__file__).parent.parent / "assets" / "agents" / "scout.md").read_text()
         self.assertIn("Bash|Grep|Glob", text)

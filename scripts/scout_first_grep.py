@@ -201,7 +201,7 @@ def prefix_for(cwd):
         p = r.stdout.strip()
         s = subprocess.run(["xerj", "status", "--prefix", p], capture_output=True, timeout=10)
         return None if s.returncode == 2 else p
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
 
@@ -228,7 +228,8 @@ def main():
     if used:
         mark("searched")
     elif grep and not marks:
-        p = prefix_for(data.get("cwd"))
+        cwd = data.get("cwd")
+        p = prefix_for(cwd if isinstance(cwd, str) else None)
         if p:
             mark("denied")
             print(json.dumps({"hookSpecificOutput": {
