@@ -61,8 +61,6 @@ bd setup claude --stealth   # hooks and settings for Claude Code
 
 ## E3. Do not go back to old sessions: handoff or /compact (item 9)
 
-An old long session has two costs. Each request sends the full history. Also, the first message after a long stop processes the full context again, because the cache is expired.
-
 Use the first row that applies:
 
 | Condition | Action |
