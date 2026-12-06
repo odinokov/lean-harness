@@ -212,9 +212,9 @@ def main():
         # A Grep or Glob tool call is a search grep.
         cmd = "grep" if tool in ("Grep", "Glob") else data["tool_input"]["command"]
         agent = re.sub(r"\W", "_", str(data.get("agent_id") or ""))
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         return
-    if not agent:
+    if not agent or not isinstance(cmd, str):  # a non-string command cannot be a search grep
         return
     state = Path.home() / ".cache" / "scout-hook" / agent
     marks = state.read_text().split() if state.exists() else []

@@ -91,6 +91,18 @@ class Hook(unittest.TestCase):
         self.assertDenied(self.run_hook("cat <<<word\ngrep x f", agent="h1"))
         self.assertDenied(self.run_hook("echo $((1<<2))\ngrep x f", agent="h2"))
 
+    def test_malformed_input_allowed_without_state(self):
+        bad = [{"tool_name": "Bash", "tool_input": {"command": c}} for c in (None, 5, ["grep", "x"], {"a": 1})]
+        bad += [{"tool_name": "Bash", "tool_input": t} for t in (None, "grep x", ["grep x"], 7)]
+        bad += [[], "grep x", None, 3]
+        for d in bad:
+            if isinstance(d, dict):
+                d = {**d, "agent_id": "m1", "cwd": str(self.tmp)}
+            r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(d), capture_output=True, text=True, env=self.env)
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""), d)
+        self.assertFalse((self.tmp / ".cache").exists())
+        self.assertDenied(self.run_hook("grep -rn foo src", agent="m1"))
+
     def test_agent_hook_fails_open_without_script(self):
         text = (Path(__file__).parent.parent / "assets" / "agents" / "scout.md").read_text()
         self.assertIn("Bash|Grep|Glob", text)
