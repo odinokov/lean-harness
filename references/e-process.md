@@ -116,10 +116,8 @@ The nudges give general advice about the method of work. CLAUDE.md and the syste
 
 | Nudge | What it adds | Rule in this harness |
 | --- | --- | --- |
-| `improve` | questions for a prompt that is not clear | Use it. The skill sends its search work to the built-in Explore agent, which uses the model of the main session (section D2). Give code search to `scout` and web search to `web-researcher`. Do not use Explore. |
-| `ask-user-question` | a question to the user when the user must make the decision | Use it. It agrees with rule 7. |
-| `output-readability` | the conclusion first, then sections and tables | Use it. |
-| `background-exec` | a long command runs in the background | Use it. |
+| `improve` | questions for a prompt that is not clear | Use it. Do not use Explore (D2). Give code search to `scout` and web search to `web-researcher`. |
+| `ask-user-question`, `output-readability`, `background-exec` | a question when the user must decide; the conclusion first; long commands in the background | Use them. `ask-user-question` agrees with rule 7. |
 | `approach-assessment` | a selection of the method: a subagent or direct work | The rules for the orchestrator in section D1 stay. You do not change project code yourself. |
 | `workflow` | a plan first, and a model for each stage | Section E1 gives the plan procedure. Do not set the `model` parameter in a subagent call (section D2). |
 | `plan-mode` and `plan` | plan mode, and a short plan without the decision history | Use them in a plan session. The plan file in `docs/plans/` keeps the decisions (section E1, step 4). In a task session, the task from Beads has a plan: do not make a second plan. |
