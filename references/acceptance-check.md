@@ -47,6 +47,8 @@ No list in SETUP.md:
 
 Part 2, "Verify":
 
+In these items "the project CLAUDE.md" means the project instruction file of SETUP.md Part 2 (`CLAUDE.md` or `CLAUDE.local.md`).
+
 - [ ] `md_budget.py`
 - [ ] `xs --prefix` prints the prefix
 - [ ] the quiet commands in the project CLAUDE.md (B1)

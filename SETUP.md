@@ -152,7 +152,7 @@ No tool installs in this phase. The checks of phase 3 make and delete a test fol
 
 The user starts the session in the project root. Reads from `<guide>` can ask for permission: the user approves them for this session.
 
-The project instruction file is the project `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `md_budget.py` counts both, and `.claude/CLAUDE.md`, as the project file. Step 1 (A1) works on that file. Steps 2 and 3 remove the text that `bd` and `graphify` write into `CLAUDE.md`, as before.
+The project instruction file is the project `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `md_budget.py` counts both, and `.claude/CLAUDE.md`, as the project file. Step 1 (A1) works on that file. Each step and check below that names the project `CLAUDE.md` means the project instruction file. Steps 2 and 3 are the exception: they remove the text that `bd` and `graphify` write into `CLAUDE.md`.
 
 If the setup log lists the project as onboarded, each step checks instead of running again:
 
