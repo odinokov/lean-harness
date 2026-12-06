@@ -100,3 +100,5 @@ Read on 2026-11-25, for the opening paragraph of README.md (cost of a long sessi
 - The Claude Code version in force when these pages were read is not stated on them. The guide's own tests used 2.1.332 on 2026-11-25.
 
 The links to the repositories and pages of the tools are in sections A to F. The ponytail links for D2 are above. This guide does not include the saving values from the README files of the tools, because they are statements of the authors. Section B gives third-party measurements, with the sources above.
+
+XERJ 1.0.0-rc.105, 2026-12-06 (observed on a 33-file repository): `xerj autoindex <root> --prefix <prefix>` can stop with a last line `xerj-done ok=false exit=3 reason=stale-resume-plan` and `skipped_appeared=3`. The normal stop `reason=completed-with-junk` also has exit code 3, so the exit code does not tell them apart. After the stale stop, `xerj status --prefix <prefix>` can still print `verdict: fresh`. A run with `--fresh` indexed the new files in 10 s. This is the source of the retry in C2.

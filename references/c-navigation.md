@@ -72,6 +72,7 @@ XERJ 1.0.0-rc.104 has no installer for git or Claude hooks, and a repeat `xerj a
 - It skips linked worktrees, and it skips a `git checkout -- <file>` (the third argument of `post-checkout` is 0). All skip logic is in a subshell, so it does not end the hook file, and the blocks of other tools (graphify, Beads) still run.
 - It runs detached, so `git commit` returns at once. It logs to `~/.cache/xerj-autoindex.log`.
 - The job waits for a lock of the prefix, so queued jobs run one after another. Then it stops if `xerj status --prefix <prefix>` shows a `verdict:` line with `fresh` (the real output pads the spaces), so a queued job after a finished run does nothing. `timeout` ends a run after 30 minutes.
+- Each log line starts with a UTC timestamp. When the output of `autoindex` has `reason=stale-resume-plan`, the job runs `autoindex --fresh` once more, with the same lock and the rest of the 30 minutes (XERJ 1.0.0-rc.105: the stop leaves new files unindexed while `status` can still show `verdict: fresh`). Exit code 3 also means the normal `reason=completed-with-junk`, so the retry keys on the reason text only.
 - It needs the running node (see above). With no node, the job writes the error to the log.
 - It stays after `graphify hook uninstall`, because the markers differ.
 
@@ -86,8 +87,15 @@ Save the block as a file outside the repository. Run the second command in the p
   setsid sh -c '
     flock -w 7200 9 || exit 0
     "<xerj>" status --prefix <prefix> | grep -Eq "verdict:[[:space:]]+fresh" && exit 0
-    timeout 1800 "<xerj>" autoindex --prefix <prefix> "$0"
-  ' "$(git rev-parse --show-toplevel)" 9>~/.cache/xerj-autoindex-<prefix>.lock >>~/.cache/xerj-autoindex.log 2>&1 </dev/null &
+    O=$(mktemp) || exit 0
+    trap "rm -f $O" EXIT
+    log() { while IFS= read -r l || [ -n "$l" ]; do printf "%s %s\n" "$(date -u +%FT%TZ)" "$l"; done <"$O" >>~/.cache/xerj-autoindex.log; }
+    S=$(date +%s)
+    timeout 1800 "<xerj>" autoindex --prefix <prefix> "$0" >"$O" 2>&1; log
+    grep -q "reason=stale-resume-plan" "$O" || exit 0
+    T=$((1800 - $(date +%s) + S)); [ "$T" -gt 0 ] || exit 0
+    timeout "$T" "<xerj>" autoindex --prefix <prefix> "$0" --fresh >"$O" 2>&1; log
+  ' "$(git rev-parse --show-toplevel)" 9>~/.cache/xerj-autoindex-<prefix>.lock >/dev/null 2>&1 </dev/null &
 )
 # xerj-hook-end
 ```
