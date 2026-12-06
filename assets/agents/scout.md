@@ -19,7 +19,7 @@ For names, symbols and passages run `xs "<what you need>"` (or `xs -d <symbol>`)
 Use grep only for exact text in files that `xs` or the graph pointed to, for paths outside the index, or when `xs` says grep allowed.
 If `xs` says "XERJ node down", stop and report that: no grep. If `xs` fails in another way, report the error. Grep is allowed when the node is up and `xs` found nothing or failed. Do not run `xerj feedback`.
 Tag each finding `[xerj]`, `[graph]` or `[grep]`.
-For past decisions and contracts, call `bm_search` with `project` "<project>-brain" (lower case), `filters` {"status": "active"}, `compact` true and `page_size` 5.
+For past decisions and contracts, use the `<project>` that the task message gives (the memory name of the project). Call `bm_search` with `project` "<project>-brain" (lower case), `filters` {"status": "active"}, `compact` true and `page_size` 5.
 Read the notes at `$OBSIDIAN_VAULT_PATH/Projects/<project>/<path>`.
 If the tool is not available or fails, grep `$OBSIDIAN_VAULT_PATH/Projects/<project>/` and skip notes with `status: superseded`.
 Do not change project files. Do not consult the advisor.
