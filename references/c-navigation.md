@@ -67,7 +67,7 @@ xerj gain
 
 ### XERJ node as a service
 
-On Linux with systemd user services, run the node as a user service. One node serves all projects. Save this as `~/.config/systemd/user/xerj.service` (`xerj service install` writes the same file). `%h` is the home directory:
+On Linux with systemd user services, run the node as a user service. One node serves all projects. Save this as `~/.config/systemd/user/xerj.service` (`xerj service install` writes the same file). `%h` is the home directory. Change `ExecStart` if `xerj` is installed elsewhere:
 
 ```ini
 [Unit]
@@ -102,11 +102,14 @@ loginctl enable-linger "$USER"     # only if the user agrees: the node then runs
 - `scripts/xs "<what you need>"` runs `xerj search` with the prefix of the repository. `xs -d <symbol>` runs `xerj def`. `xs --prefix` prints the prefix only.
 - `xs` reads the line ``XERJ prefix: `<prefix>` `` in `CLAUDE.local.md`, then `CLAUDE.md`, in the main checkout (also from a linked worktree).
 - `xs` exits 4 with "grep allowed" when there is no prefix or the prefix indexes another root. It exits 2 with "XERJ node down" and never starts a node.
-- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
+- `scripts/scout_first_grep.py` is a PreToolUse hook in the frontmatter of `scout`. It denies the first search grep (grep, rg, find, `git grep`, and every Grep or Glob tool call) until the agent ran `xs` or `xerj search|def`. It denies once. It allows when `xs` or `xerj` is missing, the node is down or there is no prefix.
+- Known gaps, left open on purpose: if the single `--fresh` retry fails, the files stay unindexed until a manual reindex (the next job sees `verdict: fresh`). The hook does not compare the root as `xs` does, so a prefix of another root costs one wasted deny. With two prefix lines in one file, `xs` takes the first. The hook parser differs from `harness_metrics.py` in edge cases (sudo, `timeout -s`, `sh -lc`), and all of them fail open. Each gap is rare and costs at most one extra step, so a fix is not worth more code.
 - Source: sources.md, entry 2026-12-06 (the hook runs only inside `scout`).
 
+`~/.local/bin` must be on the PATH.
+
 ```bash
-install -m 755 scripts/xs ~/.local/bin/xs
+install -D -m 755 scripts/xs ~/.local/bin/xs
 install -D -m 755 scripts/scout_first_grep.py ~/.claude/hooks/scout-first-grep.py
 ```
 
@@ -122,7 +125,7 @@ Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A re
 - When the last line of the output of `autoindex` has `reason=stale-resume-plan`, the job runs `autoindex --fresh` once more. It uses the same lock and the rest of the 30 minutes.
 - XERJ 1.0.0-rc.105 (tested): that stop leaves new files unindexed while `status` can still show `verdict: fresh`.
 - Exit code 3 also means the normal `reason=completed-with-junk`, so the retry keys on the reason text only.
-- A SIGTERM, SIGINT or SIGHUP writes the output so far to the log and removes the temp file.
+- A SIGTERM, SIGINT or SIGHUP writes the output so far to the log and removes the temp file. The trap runs after the running `autoindex` ends, so a kill of the shell alone waits for it, and the log stays empty during a run.
 - The errors of `flock`, `mktemp`, `date` and `xerj status` go to the same log, without a timestamp.
 - It needs the running node (see above). With no node, the job writes the error to the log.
 - It stays after `graphify hook uninstall`, because the markers differ.

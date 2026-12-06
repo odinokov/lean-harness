@@ -182,7 +182,7 @@ The main session is an orchestrator:
 
 A normal session after setup (plan sessions: `references/e-process.md`, E1; Claude asks the advisor before a plan is complete):
 
-1. **Start.** Claude loads the `CLAUDE.md` files. The Beads start text (`.beads/PRIME.md`) and the vault hook add a few lines. If the session uses XERJ, Claude starts the XERJ node (it does not start by itself; `references/c-navigation.md`, C2).
+1. **Start.** Claude loads the `CLAUDE.md` files. The Beads start text (`.beads/PRIME.md`) and the vault hook add a few lines. The XERJ node runs as a systemd user service, and nobody starts it by hand; if it is down, Claude stops and asks you (`references/c-navigation.md`, C2).
 2. **Task.** You name the task from `bd ready`. Claude claims it: `bd update <id> --claim`.
 3. **Prompt.** prompt-improver evaluates each prompt, and also each notification of a finished background subagent. An unclear prompt gets up to six questions. A prompt that starts with `*` skips it.
 4. **Search and read.** `scout` starts from `GRAPH_REPORT.md`, then `xerj search` and `xerj def`, and uses grep when there is no graph or index. `scout` finds the XERJ prefix itself with `xs`. For past decisions it searches Basic Memory (`bm_search`); the status filter skips superseded notes, and it reads the note with Read. If the search fails, it greps the vault folder of the project. Documents go to `doc-converter` first.
