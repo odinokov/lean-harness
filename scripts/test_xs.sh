@@ -44,6 +44,11 @@ out=$("$XS" --prefix); check "no prefix" 4 "no XERJ prefix for $R: grep allowed"
 printf 'XERJ prefix: `md`\n' > CLAUDE.md
 out=$("$XS" --prefix); check "CLAUDE.md prefix" 0 md $? "$out"
 
+mkdir .claude && printf 'XERJ prefix: `dot`\n' > .claude/CLAUDE.md
+mv CLAUDE.md CLAUDE.md.off
+out=$("$XS" --prefix); check ".claude/CLAUDE.md prefix" 0 dot $? "$out"
+rm -r .claude && mv CLAUDE.md.off CLAUDE.md
+
 out=$("$XS" -k 2>&1); check "-k without value" 64 usage $? "$out"
 printf 'XERJ prefix: `<prefix>`\n' > CLAUDE.md
 out=$("$XS" --prefix); check "placeholder prefix" 4 "no XERJ prefix" $? "$out"

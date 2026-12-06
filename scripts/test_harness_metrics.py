@@ -5,13 +5,15 @@ import contextlib
 import datetime as dt
 import io
 import json
+import os
+import stat
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness_metrics import ASKS_GREP, bash_facts, collect, main, parse_args  # noqa: E402
+from harness_metrics import ASKS_GREP, bash_facts, collect, main, parse_args, stale_indexes  # noqa: E402
 
 DAY = "2026-12-01T10:00:00.000Z"
 FAIL = "Failed to resolve base branch"
@@ -167,7 +169,8 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(self.run_collect(since="2026-12-01", tz=dt.timezone.utc)["typed_prompts"], 0)
 
     def test_bad_dates_exit_2(self):
-        for argv in (["--since", "2026-1-5"], ["--until", "x"], ["--since", "2026-12-02", "--until", "2026-12-01"],
+        for argv in (["--since", "2026-1-5"], ["--until", "x"],
+                     ["--since", "20261206"], ["--until", "2026-W49-7"], ["--since", "2026-12-02", "--until", "2026-12-01"],
                      ["--tz", "Nowhere/City"]):
             with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(io.StringIO()):
                 parse_args(argv)
@@ -327,6 +330,27 @@ class MetricsTest(unittest.TestCase):
         for cmd in ("timeout 60 xerj search q", "XERJ_X=1 xerj def Foo", "/usr/local/bin/xerj search q",
                     "xerj --insecure search q --prefix ax", "bash -c 'xerj def A'"):
             self.assertTrue(bash_facts(cmd)["index_search"], cmd)
+
+    def test_xs_counts_as_index_search_except_prefix(self):
+        for cmd in ('xs "q"', "xs -d Foo", "xs -k 3 q", "cd d && xs q", "/home/u/.local/bin/xs q"):
+            self.assertTrue(bash_facts(cmd)["index_search"], cmd)
+        for cmd in ("xs --prefix", "cd d && xs --prefix", "xs", "xsltproc a b", "echo xs q"):
+            self.assertFalse(bash_facts(cmd)["index_search"], cmd)
+
+    def test_stale_indexes_reads_the_md_budget_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            stub = Path(d, "bin", "xerj")
+            stub.parent.mkdir()
+            stub.write_text("#!/bin/sh\necho 'verdict: fresh'\n")
+            stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+            Path(d, "p", ".claude").mkdir(parents=True)
+            Path(d, "p", ".claude", "CLAUDE.md").write_text("- XERJ prefix: `zz`\n")
+            old = os.environ["PATH"]
+            os.environ["PATH"] = str(stub.parent) + os.pathsep + old
+            try:
+                self.assertEqual(stale_indexes(d), {"zz": "fresh"})
+            finally:
+                os.environ["PATH"] = old
 
 
 if __name__ == "__main__":

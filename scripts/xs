@@ -15,7 +15,7 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
   [ "$(basename "$common")" = .git ] && root=$(dirname "$common")
 prefix=
-for f in "$root/CLAUDE.local.md" "$root/CLAUDE.md"; do
+for f in "$root/CLAUDE.local.md" "$root/CLAUDE.md" "$root/.claude/CLAUDE.md"; do
   [ -f "$f" ] || continue
   prefix=$(sed -n 's/^[-* ]*XERJ prefix: `\([^`]*\)`.*/\1/p' "$f" | head -n 1)
   case $prefix in '<'*) prefix= ;; esac # the template placeholder

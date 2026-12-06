@@ -50,7 +50,8 @@ Metrics (all main-session, deduped by uuid or tool_use id):
 4. improver_skill_runs: tool_use blocks named Skill whose input.skill contains "prompt-improver".
 5. scout_runs: subagent files with agentType "scout". Per run:
    - index search: a command whose first word (after wrappers) is xerj, with search or def as its first
-     argument that is not a flag or the value of --prefix, --host, --url, --port or --index. The path of xerj may be absolute.
+     argument that is not a flag or the value of --prefix, --host, --url, --port or --index, or is xs with a
+     query (`xs [-d] [-k N] "q"`, not `xs --prefix`). The path of xerj or xs may be absolute.
    - search grep: a command that is grep, rg, ugrep or find, or `git grep`, and is not the right side of
      a pipe (`|` or `|&`), plus every Grep or Glob tool call.
    - graphify: `graphify query|path|explain`.
@@ -294,6 +295,13 @@ def first_arg(words, value_flags=()):
     return None
 
 
+def is_index_search(name, words):
+    """`xerj search|def`, or `xs [-d] [-k N] <query>` (not `xs --prefix`)."""
+    if name == "xs":
+        return "--prefix" not in words and first_arg(words, ("-k",)) is not None
+    return name == "xerj" and first_arg(words, XERJ_VALUE_FLAGS) in ("search", "def")
+
+
 def command_facts(words, is_filter, facts):
     words, is_filter = strip_wrappers(words, is_filter)
     if not words:
@@ -310,7 +318,7 @@ def command_facts(words, is_filter, facts):
         facts["greps"] += not is_filter and rest[i:i + 1] == ["grep"]
     elif name in GREP_WORDS:
         facts["greps"] += not is_filter
-    elif name == "xerj" and first_arg(words, XERJ_VALUE_FLAGS) in ("search", "def"):
+    elif is_index_search(name, words):
         facts["index_search"] = True
     elif name == "graphify" and first_arg(words) in ("query", "path", "explain"):
         facts["graphify"] = True
@@ -543,7 +551,7 @@ def stale_indexes(tools_dir):
     if not shutil.which("xerj"):
         return {}
     prefixes = set()
-    for name in ("CLAUDE.md", "CLAUDE.local.md"):
+    for name in ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"):  # as md_budget.py
         for f in Path(tools_dir).glob("*/" + name):
             prefixes.update(a or b for a, b in PREFIX_DECL.findall(f.read_text(errors="replace")))
     out = {}
@@ -585,8 +593,8 @@ def parse_args(argv=None):
     for name in ("since", "until"):
         try:
             value = getattr(args, name)
-            if value:
-                dt.date.fromisoformat(value)
+            if value and dt.date.fromisoformat(value).isoformat() != value:  # 3.11+ also accepts 20261206
+                raise ValueError(value)
         except ValueError:
             ap.error("--%s must be YYYY-MM-DD, got %r" % (name, value))
     if args.since and args.until and args.since > args.until:
