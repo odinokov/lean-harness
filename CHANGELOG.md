@@ -39,7 +39,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Fixed
 
-- Fix `references/c-navigation.md`: the XERJ release asset is picked by `uname -m`, the first-commit test claim is narrowed to a code file, and the unsourced rebuild time is removed (4bc75eb, 7881013, d37f525). Fix `references/d-delegation.md`: the Claude Code version for the missing Grep and Glob tools is named (7330da6).
+- Fix `references/c-navigation.md`: the XERJ release asset is picked by `uname -m`, the first-commit test claim is narrowed to a code file, and the unsourced rebuild time is removed (4bc75eb, 7881013, d37f525). Fix `references/d-delegation.md`: the Grep and Glob rule is conditional on the tool list (7330da6, 3384051). The XERJ release asset names are sourced in `references/sources.md` (6072d38).
 - Fix the vault path in `brain-writer`, `scout` and F3: Write and Read do not expand `$OBSIDIAN_VAULT_PATH`, so the agents read it with `printenv` and give the tools the absolute path (2ddefd3, 9848656).
 - Fix `scripts/scout_first_grep.py`: a `command` that is not a string, a payload that is not a JSON object, or a `cwd` that is not a string no longer crashes the hook (a9be484, f935c1d).
 - Fix `md_budget.py`: it now counts `/CLAUDE.md` and `/CLAUDE.local.md` in the root directory (82d76dd).
