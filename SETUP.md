@@ -29,7 +29,7 @@ Do not copy this guide into a project, do not add it to a CLAUDE.md file and do 
 ## Session procedure
 
 1. Read `~/.claude/lean-harness/setup-log.md`. If it does not exist and the user asked for a phase, this is the first session: do phase 1. If it does not exist and the user asked for the check or for Part 2, stop. Do not create the log. Tell the user to do phase 1 first: the prompt of Part 1, in `<guide>`.
-2. Do the open items in the "After restart" section of the log first: the items of Part 1 and of the current project. Leave the items of other projects to their own session. If a later change made an open item obsolete, write `obsolete: <cause>` with the evidence in the log, and close the item. If a check fails, fix it, or write the failure and tell the user. If the user asks for the check (section Check), skip this step. `references/acceptance-check.md` says what the check does with an open item.
+2. Do the open items in the "After restart" section of the log first: the items of Part 1 and of the current project. Leave the items of other projects to their own session. If a later change made an open item obsolete, write `obsolete: <cause>` with the evidence in the log. Close the item. If a check fails, fix it, or write the failure and tell the user. If the user asks for the check (section Check), skip this step. `references/acceptance-check.md` says what the check does with an open item.
 3. Choose the next phase of Part 1, the onboarding of Part 2 or the check (section Check). Do the work of the phase only after the approval of step 5.
 4. Before you change the user configuration, do rule 10.
 5. Show the user the plan: the tools, the exact commands and the files that change. Get one approval for the plan. The actions in the list of rule 7 need their own approval.
@@ -152,7 +152,7 @@ No tool installs in this phase. The checks of phase 3 make and delete a test fol
 
 The user starts the session in the project root. Reads from `<guide>` can ask for permission: the user approves them for this session.
 
-The project instruction file is the project `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `md_budget.py` counts both, and `.claude/CLAUDE.md`, as the project file. Use that file in every step below that names the project CLAUDE.md.
+The project instruction file is the project `CLAUDE.md`, or `CLAUDE.local.md` when the project keeps its instructions there (for example a public repository). `md_budget.py` counts both, and `.claude/CLAUDE.md`, as the project file. Step 1 (A1) works on that file. Steps 2 and 3 remove the text that `bd` and `graphify` write into `CLAUDE.md`, as before.
 
 If the setup log lists the project as onboarded, each step checks instead of running again:
 
@@ -164,7 +164,7 @@ If the setup log lists the project as onboarded, each step checks instead of run
 If the project is not a git repository, ask the user to choose:
 
 - `git init` and a baseline commit: do all steps.
-- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself, which would undo the choice of no git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes` and `.gitignore` commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` uses the current folder as the root when there is no git, so it reads the prefix from the instruction file there. Start every session in the project root: in a subfolder the root check fails and `xs` allows grep. In Verify and After restart, skip the items marked (git).
+- No git: do rule 9 without git. Skip step 2, because `bd init --stealth` runs `git init` itself, which would undo the choice of no git (tested, sources.md). In steps 3 and 4, skip only the git hooks (`graphify hook install`, the XERJ hook block), the `.gitattributes` and `.gitignore` commit, and the check of the hook installer. Do the rest, with the XERJ index and the prefix. `xs` uses the current folder as the root when there is no git, so it reads the prefix from the instruction file there. Start every session in the project root. In a subfolder without git, `xs` finds no `CLAUDE.local.md` or `CLAUDE.md`, exits with code 4 at the prefix lookup, and allows grep. In Verify and After restart, skip the items marked (git).
 
 Write the choice in the setup log.
 
