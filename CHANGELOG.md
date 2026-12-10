@@ -25,6 +25,8 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Changed
 
+- Offer delegation instead of a mandate: the orchestrator reads a known file and runs one short non-search command itself, and gives work to a subagent when it would fill the context or can run in parallel (`assets/claude-md.user.md`, D1). An installed `~/.claude/CLAUDE.md` keeps the old line until you change it.
+- Stop the review loop of E1, step 10 after three rejections and ask the user. A merge conflict and a failed verification count as rejections.
 - Cut duplicates in E1, the E1 nudge table and `assets/delegation-message.txt`: one brain-writer step, one one-writer reason, merged nudge rows, a pointer to D2 for the Explore ban (feb6526, 0aca9e0, c3f7d4c).
 - Fix the guide for a declined project instruction file (`<project>` is read from the setup log), the "not testable now" check, the test files in the Scripts section and the source of the md_budget root directory (d36c518).
 - Fix the memory folder rule in `references/f-memory.md`: with a declined project instruction file, `<project>` is read from the setup log, else it is the folder name of the project root, and a duplicate folder name needs a unique name (b441ad8, b0e815e).
