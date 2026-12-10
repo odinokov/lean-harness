@@ -35,6 +35,7 @@ Each tool sits in one class and acts at a known moment. Detail and install comma
 | [Short `CLAUDE.md`, MCP trim](references/a-permanent-context.md) | [A1, A2](references/a-permanent-context.md) | keeps the permanent context small | every session start |
 | [`scripts/md_budget.py`](scripts/md_budget.py) | [A1](references/a-permanent-context.md) | checks the line limits of the always-loaded `CLAUDE.md` files (read only) | phase 1 and Part 2 verify; you run it for maintenance |
 | [`scripts/harness_metrics.py`](scripts/harness_metrics.py) | any | reads your local Claude Code transcripts and sends nothing; shows whether the agents use the installed tools: index searches versus greps per `scout` run, prompt-improver firings, `implementer` launch failures | you run it when you want numbers |
+| [`scripts/check_setup.py`](scripts/check_setup.py) | any | read only; compares the installed `xs`, scout hook script, agents and `~/.claude/CLAUDE.md` with the files of this guide, and, for each onboarded project (from the setup log) and each `--project`, its XERJ hook blocks and `.beads/PRIME.md`; prints `ok`, `FAIL`, `excepted` or `not checked` for each item; exits 0 when nothing fails | you run it when you want to know whether the installed copies still match the guide |
 | [Quiet commands](references/b-input-compression.md) | [B1](references/b-input-compression.md) | build, test and lint commands in their quiet forms, written in the project instruction file (`CLAUDE.md` or `CLAUDE.local.md` in the project root); no hook | each shell command |
 | [Output limit of Claude Code](references/b-input-compression.md) | [B2](references/b-input-compression.md) | built in: a successful Bash result over about 30,000 characters goes to a file, and Claude gets its path and a preview; a failed command shows a head and tail excerpt of about 10,000 characters | large Bash results |
 | [MarkItDown](https://github.com/microsoft/markitdown) | [B3](references/b-input-compression.md) | converts PDF and Office files to Markdown | `doc-converter`, before a document is read |
@@ -55,7 +56,7 @@ You can refuse any tool. Claude skips it and records the refusal. A tool you alr
 ## Requirements
 
 - Claude Code CLI 2.1.331 or later
-- Linux, with git, uv, python3 and curl
+- Linux, with git, uv, python3, curl, `flock`, `setsid`, `timeout` and `sha256sum` (util-linux and coreutils)
 - Optional: Node.js or Homebrew (only Beads uses them; one of the two is enough)
 - Optional: systemd user services (the XERJ node runs as one; `loginctl enable-linger` only with your approval)
 - Optional: access to the Fable model, for the advisor
@@ -92,7 +93,7 @@ Read SETUP.md and do the next phase.
 
 After phases 1 to 3, run the built-in commands Claude names (for example `/model opus`), quit, open a new terminal, start a new conversation with `claude` (not `claude -c`) in the same directory, and send the same prompt. Claude continues from `~/.claude/lean-harness/setup-log.md`.
 
-Phase 4 ends with a report of the status of each tool and how to start project onboarding. Expected: every tool listed as installed, refused or broken; `md_budget.py` exits 0.
+Phase 4 ends with a report of the status of each tool and how to start project onboarding. Expected: every tool listed as installed, refused or broken; `~/.claude/CLAUDE.md` has at most 40 lines, and `python3 scripts/md_budget.py --project .` exits 0.
 
 ## Onboard a project
 
@@ -206,7 +207,7 @@ A normal session after setup (plan sessions: `references/e-process.md`, E1; Clau
 9. **Stop.** Complete: `/clear`. Not complete: `/handoff` (writes `HANDOFF.md`), then `/clear` or a new session; start it from `HANDOFF.md`, not with `claude -c`. To stay in the session, run `/compact <what to keep>`. Details: `references/e-process.md`, E3.
 
 - Run keys and logins in your own terminal.
-- Maintenance: `Read ~/tools/lean-harness/SETUP.md and do the check.`, `python3 ~/tools/lean-harness/scripts/md_budget.py --project .`, `python3 ~/tools/lean-harness/scripts/harness_metrics.py --since <date> --until <date>` (how the agents use the tools, from your transcripts), and backups in `~/.claude/lean-harness/backup/`.
+- Maintenance: `Read ~/tools/lean-harness/SETUP.md and do the check.`, `python3 ~/tools/lean-harness/scripts/md_budget.py --project .`, `python3 ~/tools/lean-harness/scripts/harness_metrics.py --since <date> --until <date>` (how the agents use the tools, from your transcripts), `python3 ~/tools/lean-harness/scripts/check_setup.py [--project <dir>]` (read only: do the installed copies still match the guide), and backups in `~/.claude/lean-harness/backup/`.
 
 Example prompts:
 
@@ -232,7 +233,7 @@ The guide files add nothing to your permanent context: no guide file loads at se
 
 ## Layout
 
-`SETUP.md` is the guide Claude reads. `references/` holds one file for each class (A to F), `assets/` the templates, `scripts/` `md_budget.py`, `harness_metrics.py`, `xs` and the scout hook, with their tests. Details: the sections "File map" and "Scripts" in `SETUP.md`.
+`SETUP.md` is the guide Claude reads. `references/` holds one file for each class (A to F), `assets/` the templates and the XERJ hook block, `scripts/` `md_budget.py`, `harness_metrics.py`, `check_setup.py`, `xs` and the scout hook, with their tests. Details: the sections "File map" and "Scripts" in `SETUP.md`.
 
 ## Status
 
