@@ -179,7 +179,7 @@ The diagram does not show the parts that act outside the task flow: the short `C
 
 Start each task in a new session from the project root. One task, or one group of independent tasks, belongs in one session. In a project with Beads, run `bd ready` and name the task id.
 
-The main session is an orchestrator:
+The main session is an orchestrator. It reads a known file or runs one short non-search command itself, and gives other work to subagents:
 
 | You ask for | Who does it |
 | --- | --- |

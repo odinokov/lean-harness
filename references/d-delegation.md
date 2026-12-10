@@ -1,6 +1,6 @@
 # D. Delegation
 
-In the main session you are the orchestrator, and your model is Opus. The orchestrator makes plans, gives work to subagents and accepts their results. Subagents on low-cost models do the search, read, test, log and web work, and they write the code.
+In the main session you are the orchestrator, and your model is Opus. The orchestrator makes plans, gives work to subagents and accepts their results. Subagents on low-cost models do the bulk search, read, test, log and web work, and they write the code.
 
 ## D1. Opus orchestrator and advisor (item 10)
 
@@ -21,8 +21,8 @@ The user runs these two commands. The user can choose another main model or no a
 
 Rules for the orchestrator:
 
-- Do not read more than 200 lines of a file in one call. For more, give the work to a subagent.
-- Do not run tests and do not change project code yourself. Give this work to subagents.
+- Read up to 200 lines of a known file in one call yourself. Give searches and longer reads to a subagent, because their output would fill your context.
+- Do not change project code yourself: code changes go to `implementer` and then to `reviewer`. Give test suites to `test-runner`.
 - Changes to the configuration files of the harness are the exception. You make them yourself.
 - Keep only the plan, the task status and the decisions in your context.
 - Give paths to subagents, not file content.
