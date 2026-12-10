@@ -55,7 +55,7 @@ In these items "the project CLAUDE.md" means the project instruction file of SET
 - [ ] (git) `bd ready` and `.beads/`
 - [ ] (git) `graphify hook status`
 - [ ] `GRAPH_REPORT.md`
-- [ ] (git) the block `# xerj-hook-start` in the four hooks
+- [ ] (git) the block `# xerj-hook-start` of `assets/xerj-hook-block.sh` in the four hooks
 - [ ] (git) (log) the hook log test passed (a new `xerj-done ok=true` line and a search that finds the edited word), or the log says "pending" or "not testable now" (the check reads that recorded result: there is no reindex verdict), otherwise the log has the verdict of the reindex after the undo (`fresh`)
 - [ ] `xerj status`, `xerj search`, and the last `xerj-done` line of the index run has no `stale-resume-plan`
 - [ ] the prefix in the project CLAUDE.md

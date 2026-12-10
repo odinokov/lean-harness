@@ -118,7 +118,7 @@ install -D -m 755 scripts/scout_first_grep.py ~/.claude/hooks/scout-first-grep.p
 
 ### XERJ index refresh from git hooks
 
-Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A repeat `xerj autoindex` run takes about 2 s after one changed file (measured 2026-12-06) and about 80 s for a full index (two full runs on a small repository took 85.6 s and 76.1 s with no new record to send, rc.104). Use the block below, so the refresh does not depend on Claude. Rules:
+Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A repeat `xerj autoindex` run takes about 2 s after one changed file (measured 2026-12-06) and about 80 s for a full index (two full runs on a small repository took 85.6 s and 76.1 s with no new record to send, rc.104). Use the block in `assets/xerj-hook-block.sh`, so the refresh does not depend on Claude. Rules:
 
 - It needs Linux util-linux (`setsid`, `flock`) and coreutils (`timeout`).
 - It skips linked worktrees, and it skips a `git checkout -- <file>` (the third argument of `post-checkout` is 0). All skip logic is in a subshell, so it does not end the hook file, and the blocks of other tools (graphify, Beads) still run.
@@ -133,33 +133,10 @@ Tested on XERJ 1.0.0-rc.105: there is no installer for git or Claude hooks. A re
 - It needs the running node (see above). With no node, the job writes the error to the log.
 - It stays after `graphify hook uninstall`, because the markers differ.
 
-Save the block as a file outside the repository. Run the second command in the project root, with the path of that file in `B` and the prefix of the project in `P`. The command replaces `<prefix>` and `<xerj>`. It stops with a message when `xerj` is not on the PATH. It appends the block once to each of the four hooks, and it makes the hooks executable. It skips a hook whose first line is not `#!/bin/sh`, `#!/bin/bash` or empty (for example a node or python hook) and prints the name: tell the user, who adds the block to that hook by hand or leaves it out. It quotes the path of the hook folder, so a project path with a space works. If a hook ends with `exit` or `exec`, move the block before that line, because the hook does not run lines after it.
-
-```sh
-# xerj-hook-start
-(
-  [ "$(cd "$(git rev-parse --git-dir)" && pwd -P)" = "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ] || exit 0
-  [ "$3" = 0 ] && exit 0
-  mkdir -p ~/.cache
-  setsid sh -c '
-    flock -w 7200 9 || exit 0
-    timeout 60 "<xerj>" status --prefix <prefix> | grep -Eq "verdict:[[:space:]]+fresh" && exit 0
-    O=$(mktemp) || exit 0
-    trap "rm -f $O" EXIT
-    log() { while IFS= read -r l || [ -n "$l" ]; do printf "%s %s\n" "$(date -u +%FT%TZ)" "$l"; done <"$O" >>~/.cache/xerj-autoindex.log; : >"$O"; }
-    trap "log; rm -f $O; exit 1" INT TERM HUP
-    S=$(date +%s)
-    timeout 1800 "<xerj>" autoindex --prefix <prefix> "$0" >"$O" 2>&1
-    tail -n 1 "$O" | grep -q "^xerj-done.*reason=stale-resume-plan" && R=1; log; [ -n "$R" ] || exit 0
-    T=$((1800 - $(date +%s) + S)); [ "$T" -gt 0 ] || exit 0
-    timeout "$T" "<xerj>" autoindex --prefix <prefix> "$0" --fresh >"$O" 2>&1; log
-  ' "$(git rev-parse --show-toplevel)" 9>~/.cache/xerj-autoindex-<prefix>.lock >/dev/null 2>>~/.cache/xerj-autoindex.log </dev/null &
-)
-# xerj-hook-end
-```
+Run the command below in the project root, with the prefix of the project in `P`. Do not save a copy of the block: `B` points to the asset of the guide. The command replaces `<prefix>` and `<xerj>`. It stops with a message when `xerj` is not on the PATH. It appends the block once to each of the four hooks, and it makes the hooks executable. It skips a hook whose first line is not `#!/bin/sh`, `#!/bin/bash` or empty (for example a node or python hook) and prints the name: tell the user, who adds the block to that hook by hand or leaves it out. It quotes the path of the hook folder, so a project path with a space works. If a hook ends with `exit` or `exec`, move the block before that line, because the hook does not run lines after it.
 
 ```bash
-B=<path of the block file>; P=<prefix>; X=$(command -v xerj)
+B=<guide>/assets/xerj-hook-block.sh; P=<prefix>; X=$(command -v xerj)
 if [ -z "$X" ]; then echo "xerj is not on the PATH" >&2; false; else
   H=$(git rev-parse --git-path hooks); mkdir -p "$H"
   for h in post-commit post-merge post-checkout post-rewrite; do
@@ -173,4 +150,4 @@ if [ -z "$X" ]; then echo "xerj is not on the PATH" >&2; false; else
 fi
 ```
 
-To remove the block, delete the lines from `# xerj-hook-start` to `# xerj-hook-end` in each hook. A hook that already holds the markers keeps its old block, because the installer skips it. To update an old block, remove the text between the markers (inclusive) in each of the four hooks, then run the installer again.
+To remove the block, delete the lines from `# xerj-hook-start` to `# xerj-hook-end` in each hook. A hook that already holds the markers keeps its old block, because the installer skips it. To update an old block, remove the text between the markers (inclusive) in each of the four hooks, then run the installer again with the asset of the guide.
