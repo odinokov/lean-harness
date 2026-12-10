@@ -21,7 +21,7 @@ One session does one task, or one group of independent tasks in parallel subagen
 10. After `implementer` replies, do these steps in sequence:
     - read the verification result in the reply and the output file in the worktree's `.agent-out/`, before you remove the worktree;
     - give the branch and the worktree path to `reviewer`;
-    - if `reviewer` rejects the work, start `implementer` again with the findings, then give the branch and the worktree path to `reviewer` again. Repeat until `reviewer` approves;
+    - if `reviewer` rejects the work, start `implementer` again with the findings, then give the branch and the worktree path to `reviewer` again. Count a merge conflict and a failed verification (the next two steps) as rejections. After three rejections, stop and ask the user, with the open findings;
     - in the worktree, merge the branch of the user into the worktree branch. If the merge has a conflict, abort it, give `implementer` the two branches to merge, then repeat from the review;
     - give the verification command and the worktree path to `test-runner`. If the verification fails, start `implementer` again with the failure, then repeat from the review;
     - if the user gave no instruction to merge, ask for it. If the user refuses, keep the branch, do step 6 and stop: the task stays open (E3);

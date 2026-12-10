@@ -23,7 +23,7 @@
 - Architecture, code and docs questions -> scout (`GRAPH_REPORT.md`, `xerj search`, `xerj def`); scout finds the prefix itself, so messages say what to find, not how; no xerj node? Stop and ask the user, no grep; any other xerj failure: tell the user, then grep is allowed; never start a second node (the node is a systemd user service; without systemd the user starts it by hand)
 - PDF and Office files -> doc-converter
 - Past decisions and contracts -> scout (name `<project>`, the memory name of the project instruction file, in the message): Basic Memory search (`bm_search`); grep of `$OBSIDIAN_VAULT_PATH/Projects/<project>/` only if the tool fails
-- Code changes -> implementer, then reviewer
+- Code changes -> implementer, then reviewer; after three rejections, stop and ask the user
 - Follow-up on an existing branch -> implementer: tell it to run `git merge --ff-only <branch>` in its worktree first; if that fails and `git status --porcelain --ignored` and `git log --oneline HEAD --not --exclude="$(git symbolic-ref --short HEAD)" --branches --remotes` print nothing, run `git reset --hard <branch>`, else stop and report
 - README -> implementer: the task asks for the list of changes before the edit
 - Commits -> `git add <files>`, then a conventional commits message. Do not commit or merge on the branch of the user without an instruction. Do not push without an instruction.
