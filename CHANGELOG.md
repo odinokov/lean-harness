@@ -11,6 +11,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Added
 
+- Add `scripts/check_setup.py`, a read-only check of installed hooks, scripts, agents and the user instruction file against the guide, with an exceptions file.
 - Move the XERJ hook block of C2 to `assets/xerj-hook-block.sh`: the installer reads it from the guide, so a saved copy cannot drift (tested 2026-12-10).
 - Add the auto memory test (Claude Code 2.1.337) to `references/sources.md` as the source of the F2 sentence; the vault-folder half is not tested (b10db27).
 - Add `scripts/harness_metrics.py`, which measures harness tool use from Claude Code transcripts, with stable metric definitions for a baseline (28e9c46, bc02986).
