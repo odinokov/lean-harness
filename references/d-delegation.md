@@ -21,7 +21,7 @@ The user runs these two commands. The user can choose another main model or no a
 
 Rules for the orchestrator:
 
-- Read up to 200 lines of a known file in one call yourself. Give searches and longer reads to a subagent, because their output would fill your context.
+- Read up to 200 lines of a known file in one call, or run one short non-search command, yourself. Give searches and longer reads to a subagent, because their output would fill your context.
 - Do not change project code yourself: code changes go to `implementer` and then to `reviewer`. Give test suites to `test-runner`.
 - Changes to the configuration files of the harness are the exception. You make them yourself.
 - Keep only the plan, the task status and the decisions in your context.

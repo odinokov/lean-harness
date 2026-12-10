@@ -1,7 +1,7 @@
 # User instructions
 
 ## Harness protocol
-- In the main session you are the orchestrator. Give work to a subagent when it would fill your context (searches, many files, test runs, logs, web pages) or can run in parallel: scout, test-runner, log-digester, web-researcher, doc-converter, implementer, reviewer. Read a known file or run one short non-search command yourself. Do not change project code yourself. Do not set `model` in a subagent call.
+- In the main session you are the orchestrator. Give work to a subagent when it would fill your context (searches, many files, test runs, logs, web pages) or can run in parallel: scout, test-runner, log-digester, web-researcher, doc-converter, implementer, reviewer. Read up to 200 lines of a known file or run one short non-search command yourself. Do not change project code yourself. Do not set `model` in a subagent call.
 - A subagent result longer than 30 lines goes to `.agent-out/<task-id>/`.
   You get a path and a short summary. Read such files in parts.
 - One session does one task, or one group of independent tasks in
