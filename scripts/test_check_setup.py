@@ -312,6 +312,16 @@ def exception_matches_exact_key_and_only_fail(root):
 
 
 @fixture
+def agent_body_word_change_fails(root):
+    home = make_home(root)
+    agent = home / ".claude/agents/reviewer.md"
+    text = agent.read_text()
+    agent.write_text(text.replace("Review only the diff", "Review only the patch"))
+    code, out = run("--home", str(home))
+    return text != agent.read_text() and code == 1 and out.count("FAIL        agents/reviewer.md: Review only the diff") == 1
+
+
+@fixture
 def usage_error(root):
     return run("--home", str(root / "no-such-dir"))[0] == 2
 
@@ -322,7 +332,8 @@ CASES = [(fn.__name__.replace("_", " "), fn) for fn in [
     double_block_fails, no_git_and_missing_folder_not_checked, scripts_check, agents_check, user_md_check,
     user_md_rewrapped_bullet_passes, size_check, prime_check, exception_turns_fail_into_excepted, missing_log_and_log_projects, usage_error, inconsistent_placeholders_fail, crlf_hook_fails,
     midline_marker_does_not_pass, prefix_line_lookup, agent_rewrap_passes_and_field_change_fails,
-    project_size_and_scout_script_fail, exception_matches_exact_key_and_only_fail]]
+    project_size_and_scout_script_fail, exception_matches_exact_key_and_only_fail,
+    agent_body_word_change_fails]]
 
 
 def main() -> int:
