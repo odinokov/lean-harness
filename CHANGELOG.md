@@ -11,8 +11,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Added
 
-- Add `scripts/check_setup.py`, a read-only check of installed hooks, scripts, agents and the user instruction file against the guide, with an exceptions file.
-- Move the XERJ hook block of C2 to `assets/xerj-hook-block.sh`: the installer reads it from the guide, so a saved copy cannot drift (tested 2026-12-10).
+- Add `scripts/check_setup.py`, a read-only check of installed hooks, scripts, agents and the user instruction file against the guide, with an exceptions file (6cbff66).
 - Add the auto memory test (Claude Code 2.1.337) to `references/sources.md` as the source of the F2 sentence; the vault-folder half is not tested (b10db27).
 - Add `scripts/harness_metrics.py`, which measures harness tool use from Claude Code transcripts, with stable metric definitions for a baseline (28e9c46, bc02986).
 - Add `scripts/xs`, a wrapper for XERJ search, and a scout first-grep hook: scout searches the index before it greps. The hook fails open with a timeout, covers Grep and Glob, and `xs` checks its usage (4e828be, e187d03).
@@ -27,6 +26,7 @@ The history before 2026-11-25 is squashed into `0a31353`, the first public versi
 
 ### Changed
 
+- Move the XERJ hook block of C2 to `assets/xerj-hook-block.sh`: the installer reads it from the guide, so a saved copy cannot drift (tested 2026-12-10; ea4b7cd).
 - Offer delegation instead of a mandate: the orchestrator reads a known file and runs one short non-search command itself, and gives work to a subagent when it would fill the context or can run in parallel (`assets/claude-md.user.md`, D1). An installed `~/.claude/CLAUDE.md` keeps the old line until you change it.
 - Stop the review loop of E1, step 10 after three rejections and ask the user. A merge conflict and a failed verification count as rejections.
 - Cut duplicates in E1, the E1 nudge table and `assets/delegation-message.txt`: one brain-writer step, one one-writer reason, merged nudge rows, a pointer to D2 for the Explore ban (feb6526, 0aca9e0, c3f7d4c).

@@ -50,14 +50,19 @@ def finding(status: str, key: str, detail: str = "") -> dict:
 
 
 def read(path: Path) -> str | None:
-    try:
-        return path.read_text(encoding="utf-8", errors="replace")
+    try:  # newline="" keeps a CR visible: a CRLF hook breaks sh
+        with open(path, encoding="utf-8", errors="replace", newline="") as handle:
+            return handle.read()
     except OSError:
         return None
 
 
 def short(text: str) -> str:
     return text[:KEY_MAX]
+
+
+def norm(text: str) -> str:
+    return " ".join(text.split())
 
 
 def block_regex(asset: str) -> re.Pattern:
@@ -80,17 +85,16 @@ def hooks_dir(project: Path) -> tuple[Path | None, str]:
     except (OSError, subprocess.SubprocessError):
         return None, "git did not run"
     if run.returncode != 0:
-        return None, "no git repository"
+        return None, "no git repository, or git refused"
     path = Path(run.stdout.strip())
     return (path if path.is_absolute() else project / path), ""
 
 
 def instruction_prefix(project: Path) -> str | None:
-    for name in ("CLAUDE.local.md", "CLAUDE.md"):
-        text = read(project / name)
-        if text is not None:
-            match = re.search(r"XERJ prefix[:\s]*`?([\w.\-]+)", text)
-            return match.group(1) if match else None
+    for name in ("CLAUDE.local.md", "CLAUDE.md"):  # the line form of assets/claude-md.project.md
+        match = re.search(r"^- XERJ prefix:\s*`([\w.\-]+)`", read(project / name) or "", re.M)
+        if match:
+            return match.group(1)
     return None
 
 
@@ -98,14 +102,16 @@ def check_hook(text: str | None, rx: re.Pattern, want: str | None) -> tuple[str,
     """Return (status, detail) of one hook file."""
     if text is None:
         return "FAIL", "hook file is missing"
-    starts, ends = text.count(START), text.count(END)
-    if starts == 0:
+    starts = list(re.finditer("^" + START, text, re.M))
+    ends = list(re.finditer("^" + END, text, re.M))
+    if not starts:
         if text.split("\n", 1)[0] not in SHEBANGS:
             return "not checked", "first line is not #!/bin/sh or #!/bin/bash; the installer skips this hook"
         return "FAIL", "no block"
-    if starts != 1 or ends != 1 or text.index(START) > text.index(END):
-        return "FAIL", f"markers: {starts} start, {ends} end (want one of each)"
-    match = rx.fullmatch(text[text.index(START):text.index(END) + len(END)])
+    if len(starts) != 1 or len(ends) != 1 or starts[0].start() > ends[0].start():
+        return "FAIL", f"markers: {len(starts)} start, {len(ends)} end (want one of each)"
+    stop = text.find("\n", ends[0].start())
+    match = rx.fullmatch(text[starts[0].start():len(text) if stop < 0 else stop])
     if not match:
         return "FAIL", "block differs from assets/xerj-hook-block.sh"
     if want and match.group("p") != want:
@@ -117,9 +123,14 @@ def check_project(project: Path, guide: Path, prime: str | None) -> list[dict]:
     if not project.is_dir():
         return [finding("not checked", f"hook-block {project}", "project folder is missing")]
     hdir, why = hooks_dir(project)
-    rx = block_regex(read(guide / "assets" / "xerj-hook-block.sh") or "")
+    asset = read(guide / "assets" / "xerj-hook-block.sh")
+    if asset is None:
+        return [finding("not checked", f"hook-block {project}", "assets/xerj-hook-block.sh is missing")]
+    rx = block_regex(asset)
     want = instruction_prefix(project)
     out = []
+    if want is None:
+        out.append(finding("not checked", f"hook-prefix {project}", "no XERJ prefix line in the project instruction file"))
     for hook in HOOKS:
         key = f"hook-block {project}: {hook}"
         if hdir is None:
@@ -169,7 +180,25 @@ def check_scripts(guide: Path, home: Path) -> list[dict]:
     return out
 
 
+def agent_parts(lines: list[str]) -> tuple[dict[str, str], list[str]]:
+    """(frontmatter fields as whole values, body paragraphs), all whitespace-collapsed."""
+    fields: dict[str, str] = {}
+    body = lines
+    if lines and lines[0].strip() == "---" and "---" in [x.strip() for x in lines[1:]]:
+        end = [x.strip() for x in lines[1:]].index("---") + 1
+        key = None
+        for line in lines[1:end]:
+            top = re.match(r"([\w-]+):", line)
+            key = top.group(1) if top else key
+            if key:
+                fields[key] = norm(fields.get(key, "") + " " + line)
+        body = lines[end + 1:]
+    paragraphs = [norm(p) for p in "\n".join(body).split("\n\n")]
+    return fields, [p for p in paragraphs if p]
+
+
 def check_agents(guide: Path, home: Path) -> list[dict]:
+    """Fields must match as whole values. A body paragraph must occur in the installed body; order and extras pass."""
     templates = sorted((guide / "assets" / "agents").glob("*.md"))
     installed = home / ".claude" / "agents"
     out = []
@@ -178,10 +207,13 @@ def check_agents(guide: Path, home: Path) -> list[dict]:
         if not target.is_file():
             out.append(finding("not checked", f"agents/{template.name}", "not installed"))
             continue
-        have = {line.rstrip() for line in read_lines(target)}
-        missing = [line.strip() for line in read_lines(template) if line.strip() and line.rstrip() not in have]
-        out += [finding("FAIL", f"agents/{template.name}: {short(line)}", "line missing or changed")
-                for line in missing]
+        want_fields, want_body = agent_parts(read_lines(template))
+        have_fields, have_body = agent_parts(read_lines(target))
+        have_text = " ".join(have_body)
+        missing = [v for k, v in want_fields.items() if have_fields.get(k) != v]
+        missing += [p for p in want_body if p not in have_text]
+        out += [finding("FAIL", f"agents/{template.name}: {short(m)}", "field or paragraph missing or changed")
+                for m in missing]
         if not missing:
             out.append(finding("ok", f"agents/{template.name}"))
     names = {t.name for t in templates}
@@ -201,7 +233,7 @@ def bullets(lines: list[str]) -> list[str]:
             found[-1] += " " + line
         else:
             open_ = False  # a blank line, a heading or other text ends the bullet
-    return [" ".join(b.split()) for b in found]
+    return [norm(b) for b in found]
 
 
 def check_user_md(guide: Path, home: Path) -> list[dict]:
